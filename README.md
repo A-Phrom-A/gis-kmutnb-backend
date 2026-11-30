@@ -3,8 +3,9 @@ title: PalmDSS - Multi-Modal Satellite Palm Detection & Cloud-MAE
 emoji: 🌴
 colorFrom: green
 colorTo: blue
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 4.44.0
+app_file: app.py
 pinned: false
 ---
 
@@ -20,5 +21,5 @@ An interactive Web GIS Decision Support System combining Sentinel-1 SAR and Sent
 
 ## System Architecture
 - **AI Core**: `gis-kmutnb-core` (Vision Transformer & Cloud-MAE)
-- **Backend**: FastAPI + Uvicorn
+- **Backend**: FastAPI + Uvicorn + Gradio
 - **Frontend**: MapLibre GL + Deck.GL + Bento Grid UI

@@ -1,3 +1,6 @@
+# Hugging Face Gradio SDK
+gradio>=4.44.0
+
 # Core GIS & Deep Learning Engine (Installed from your public GitHub repo)
 git+https://github.com/A-Phrom-A/gis-kmutnb-core.git
 
