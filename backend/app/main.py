@@ -76,6 +76,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+import traceback
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print(f"[!] Unhandled Exception on {request.url.path}: {exc}")
+    traceback.print_exc()
+    return JSONResponse(
+        status_code=500,
+        content={"detail": str(exc), "trace": traceback.format_exc()}
+    )
     title="GISxKMUTNB — True Miracle GeoAI Platform",
     description="Multi-Modal Satellite Oil Palm Detection & Radar-Guided Cloud-MAE Web Platform",
     version="1.0.0",

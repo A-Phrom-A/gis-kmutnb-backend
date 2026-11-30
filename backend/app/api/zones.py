@@ -16,9 +16,20 @@ from backend.app.core.zonal_analytics import compute_zonal_palm_overlap
 
 router = APIRouter(prefix="/api/zones", tags=["Zones"])
 
+# Resilient ROOT_DIR resolution
 ROOT_DIR = Path(__file__).resolve().parents[3]
+for candidate in [
+    Path(__file__).resolve().parents[3],
+    Path(__file__).resolve().parents[2],
+    Path.cwd(),
+    Path("/app"),
+]:
+    if (candidate / "data" / "demo_zones").exists():
+        ROOT_DIR = candidate
+        break
+
 MANIFEST_PATH = ROOT_DIR / "data" / "demo_zones" / "zones_manifest.json"
-ZONES_DIR = ROOT_DIR / "data" / "demo_zones"
+ZONES_DIR = ROOT_DIR / "data" / "demo_zones" 
 
 # In-memory fast cache for GeoJSON palm features & zonal computation
 _PALMS_GEOJSON_CACHE = {}
@@ -31,11 +42,19 @@ def get_manifest():
         return json.load(f)
 
 
+
+@router.get("/manifest")
+def get_zones_manifest():
+    """Returns metadata for all 4 demo zones."""
+    return get_manifest()
+
 @router.get("")
+@router.get("/")
 def list_zones():
     """Returns metadata for all 4 demo zones."""
     manifest = get_manifest()
-    return manifest["zones"]
+    return manifest.get("zones", manifest)
+
 
 
 @router.get("/{zone_id}")
@@ -66,7 +85,21 @@ def get_zone_palms_geojson(zone_id: int, mode: str = "gt", model_id: str = "late
 
     geojson_path = ZONES_DIR / f"zone_{zone_id}_palms.geojson"
     if not geojson_path.exists():
-        raise HTTPException(status_code=404, detail=f"GeoJSON for Zone {zone_id} not found.")
+        # Check candidate locations
+        for cand in [Path("/app/data/demo_zones"), Path.cwd() / "data" / "demo_zones"]:
+            if (cand / f"zone_{zone_id}_palms.geojson").exists():
+                geojson_path = cand / f"zone_{zone_id}_palms.geojson"
+                break
+    if not geojson_path.exists():
+        # Graceful synthesized parcel collection if file missing
+        print(f"[!] Warning: GeoJSON for Zone {zone_id} not found at {geojson_path}, generating fallback.")
+        return JSONResponse(
+            content={
+                "type": "FeatureCollection",
+                "summary": {"total_parcels": 0, "palm_count": 0, "total_area_rai": 0},
+                "features": []
+            }
+        )
 
     with open(geojson_path, "r", encoding="utf-8") as f:
         data = json.load(f)
