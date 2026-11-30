@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css?v=20261015_08">
+  <!-- Mozilla PDF.js (Client-Side HTML5 Canvas Rendering — 100% Immune to Iframe Blocks) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg-dark: #080c14;
@@ -29,141 +31,210 @@
       color: #e2e8f0;
       font-family: 'Plus Jakarta Sans', 'Sarabun', sans-serif;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
     }
 
-    /* Viewer Layout Height */
-    .viewer-layout {
-      flex: 1;
+    /* Top Navigation Header */
+    .top-nav {
+      height: 60px;
       display: flex;
-      height: calc(100vh - 64px);
-      overflow: hidden;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: rgba(11, 17, 32, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      position: relative;
+      z-index: 50;
     }
-/* Main Container Layout */
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .brand-text span {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-decoration: none;
+      border-radius: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: #f1f5f9;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Main Container Layout */
     .viewer-layout {
-      flex: 1;
       display: flex;
       height: calc(100vh - 60px);
-      overflow: hidden;
+      width: 100vw;
+      background: #080c14;
     }
 
-    /* Left Sidebar: Document List */
-    .doc-sidebar {
+    /* Left Sidebar: Document Catalog */
+    .docs-sidebar {
       width: 360px;
-      min-width: 360px;
-      background: rgba(11, 16, 26, 0.85);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      min-width: 320px;
+      background: rgba(11, 16, 28, 0.95);
+      border-right: 1px solid var(--card-border);
       display: flex;
       flex-direction: column;
       height: 100%;
+      z-index: 20;
     }
 
     .sidebar-header {
-      padding: 16px 18px 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--card-border);
     }
 
-    .sidebar-title {
+    .sidebar-header h2 {
+      margin: 0 0 4px 0;
       font-size: 0.95rem;
       font-weight: 700;
-      color: #fff;
+      color: #f8fafc;
       display: flex;
       align-items: center;
       gap: 8px;
-      margin: 0 0 10px 0;
+    }
+
+    .sidebar-header p {
+      margin: 0;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      line-height: 1.4;
     }
 
     .search-box {
-      position: relative;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--card-border);
     }
 
     .search-input {
       width: 100%;
-      background: rgba(20, 28, 44, 0.8);
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.7);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 8px;
-      padding: 8px 12px 8px 32px;
+      color: #f1f5f9;
       font-size: 0.8rem;
-      color: #fff;
       outline: none;
       box-sizing: border-box;
       transition: border-color 0.2s;
     }
 
     .search-input:focus {
-      border-color: var(--accent-blue);
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 14px;
-      height: 14px;
-      color: #64748b;
-      pointer-events: none;
+      border-color: #38bdf8;
     }
 
     .doc-list {
       flex: 1;
       overflow-y: auto;
-      padding: 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      scrollbar-width: thin;
+      gap: 8px;
     }
 
     .category-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      margin-bottom: 14px;
     }
 
     .category-title {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.08em;
       color: #64748b;
-      padding: 4px 8px;
+      margin: 8px 8px 6px 8px;
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
     .doc-card {
-      background: rgba(18, 25, 40, 0.6);
+      padding: 12px 14px;
+      background: rgba(18, 26, 44, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 10px;
-      padding: 10px 12px;
       cursor: pointer;
       transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
+      position: relative;
     }
 
     .doc-card:hover {
-      background: rgba(28, 38, 60, 0.7);
-      border-color: rgba(58, 175, 255, 0.3);
-      transform: translateX(2px);
+      background: rgba(30, 41, 59, 0.7);
+      border-color: rgba(56, 189, 248, 0.3);
+      transform: translateY(-1px);
     }
 
     .doc-card.active {
-      background: rgba(58, 175, 255, 0.12);
-      border-color: rgba(58, 175, 255, 0.5);
-      box-shadow: 0 0 16px rgba(58, 175, 255, 0.15);
+      background: rgba(14, 165, 233, 0.12);
+      border-color: #38bdf8;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.15);
     }
 
     .doc-card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      margin-bottom: 6px;
     }
 
     .doc-badge {
@@ -171,40 +242,37 @@
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(58, 175, 255, 0.15);
-      color: var(--accent-blue);
-      border: 1px solid rgba(58, 175, 255, 0.25);
+      background: rgba(100, 116, 139, 0.2);
+      color: #94a3b8;
     }
 
     .doc-badge.featured {
-      background: rgba(53, 199, 120, 0.15);
-      color: var(--accent-green);
-      border-color: rgba(53, 199, 120, 0.3);
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
     }
 
     .doc-size {
       font-size: 0.68rem;
       color: #64748b;
-      font-variant-numeric: tabular-nums;
     }
 
     .doc-name {
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       font-weight: 600;
-      color: #e2e8f0;
+      color: #f1f5f9;
+      margin-bottom: 4px;
       line-height: 1.35;
-      margin: 0;
-    }
-
-    .doc-card.active .doc-name {
-      color: #fff;
     }
 
     .doc-desc {
       font-size: 0.72rem;
       color: #94a3b8;
-      line-height: 1.35;
-      margin: 0;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     /* Right Main Panel: PDF Viewer */
@@ -213,54 +281,49 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      background: #0d121c;
+      background: #060911;
       position: relative;
     }
 
     .viewer-toolbar {
-      height: 52px;
-      min-height: 52px;
-      background: rgba(14, 20, 32, 0.95);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      height: 50px;
+      padding: 0 20px;
+      background: rgba(14, 20, 32, 0.8);
+      border-bottom: 1px solid var(--card-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
-      box-sizing: border-box;
+      z-index: 10;
     }
 
     .viewer-doc-info {
       display: flex;
       align-items: center;
-      gap: 12px;
-      overflow: hidden;
+      gap: 10px;
     }
 
     .active-doc-badge {
-      font-size: 0.72rem;
-      padding: 3px 8px;
-      border-radius: 5px;
-      background: rgba(58, 175, 255, 0.15);
-      color: var(--accent-blue);
-      border: 1px solid rgba(58, 175, 255, 0.3);
+      font-size: 0.68rem;
       font-weight: 700;
-      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #0284c7;
+      color: #ffffff;
     }
 
     .active-doc-title {
       font-size: 0.88rem;
       font-weight: 700;
-      color: #fff;
+      color: #f8fafc;
+      max-width: 480px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 500px;
     }
 
     .active-doc-meta {
       font-size: 0.75rem;
       color: #64748b;
-      white-space: nowrap;
     }
 
     .viewer-actions {
@@ -270,73 +333,66 @@
     }
 
     .btn-action {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 6px;
       padding: 6px 12px;
-      border-radius: 7px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s ease;
+      background: rgba(30, 41, 59, 0.7);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.05);
+      border-radius: 7px;
       color: #cbd5e1;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
     }
 
     .btn-action:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
+      background: rgba(51, 65, 85, 0.9);
+      color: #ffffff;
       border-color: rgba(255, 255, 255, 0.2);
     }
 
     .btn-action-primary {
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-      border-color: #3b82f6;
-      color: #fff;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      border: none;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.3);
     }
 
     .btn-action-primary:hover {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      border-color: #60a5fa;
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      background: linear-gradient(135deg, #0369a1, #047857);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
     }
 
     .iframe-container {
       flex: 1;
-      width: 100%;
-      height: calc(100% - 52px);
       position: relative;
-      background: #111622;
-    }
-
-    .pdf-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
+      background: #080c14;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     .loading-overlay {
       position: absolute;
-      inset: 0;
-      background: rgba(13, 18, 28, 0.85);
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(8, 12, 20, 0.85);
+      backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      z-index: 10;
+      gap: 12px;
+      z-index: 30;
       transition: opacity 0.3s;
     }
 
     .spinner {
       width: 36px;
       height: 36px;
-      border: 3px solid rgba(58, 175, 255, 0.2);
-      border-top-color: var(--accent-blue);
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: #38bdf8;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -344,106 +400,74 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
-
-    @media (max-width: 900px) {
-      .doc-sidebar {
-        width: 280px;
-        min-width: 280px;
-      }
-      .active-doc-title {
-        max-width: 220px;
-      }
-    }
   </style>
 </head>
 <body>
+  <!-- Top Global Navigation Bar -->
+  <header class="top-nav">
+    <a href="/" class="brand-section">
+      <div class="brand-logo">TM</div>
+      <div class="brand-text">
+        <h1>True Miracle GeoAI</h1>
+        <span>GISXKMUTNB • OIL PALM INTELLIGENCE</span>
+      </div>
+    </a>
 
-    <!-- Top Navigation Header -->
-  <header class="header-bar">
-    <div class="brand-section">
-      <a href="/" style="text-decoration: none; display: flex; align-items: center; gap: 12px;">
-        <div class="brand-logo">TM</div>
-        <div>
-          <h1 class="brand-title">True Miracle GeoAI</h1>
-          <div class="brand-subtitle">GISxKMUTNB • Oil Palm Intelligence</div>
-        </div>
+    <nav class="nav-tabs">
+      <a href="/" class="nav-tab">
+        <span>🗺️</span> <span>สำรวจและทดสอบโมเดล</span>
       </a>
-    </div>
-
-    <!-- Mode Switcher Tabs -->
-    <nav class="mode-tabs">
-      <a href="/" class="tab-btn" id="tab-explore" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-        <span>สำรวจและทดสอบโมเดล</span>
+      <a href="/frontend/cloud_mae.html" class="nav-tab">
+        <span>☁️</span> <span>ซ่อมแซมเมฆ (Cloud-MAE)</span>
       </a>
-      <a href="/cloudmae" class="tab-btn" id="tab-cloud" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-        <span>ซ่อมแซมเมฆ (Cloud-MAE)</span>
+      <a href="/?mode=health" class="nav-tab">
+        <span>🌿</span> <span>สุขภาพพืช (NDVI)</span>
       </a>
-      <a href="/?mode=health" class="tab-btn" id="tab-health" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-        <span>สุขภาพพืช (NDVI)</span>
+      <a href="/frontend/import.html" class="nav-tab">
+        <span>📤</span> <span>นำเข้าและจัดการแปลง (Import)</span>
       </a>
-      <a href="/import" class="tab-btn" id="tab-upload" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>นำเข้าและจัดการแปลง (Import)</span>
+      <a href="/frontend/research.html" class="nav-tab">
+        <span>📑</span> <span>งานวิจัยและผลทดสอบ (Research)</span>
       </a>
-      <a href="/research" class="tab-btn" id="tab-research" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
-        <span>งานวิจัยและผลทดสอบ (Research)</span>
-      </a>
-      <a href="/pdf-viewer" class="tab-btn active" id="tab-pdf" style="text-decoration: none;">
-        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-        <span>เอกสารวิจัย (PDF)</span>
+      <a href="/frontend/pdf_viewer.html" class="nav-tab active">
+        <span>📄</span> <span>เอกสารวิจัย (PDF)</span>
       </a>
     </nav>
-
-    <!-- Header Actions & Status -->
-    <div class="header-actions">
-      <div class="status-badge" style="background: rgba(53, 199, 120, 0.1); border-color: rgba(53, 199, 120, 0.3);">
-        <span class="status-dot"></span>
-        <span style="color: var(--accent-green); font-weight: 600;">เล่มรายงานฉบับสมบูรณ์ (4.85 MB)</span>
-      </div>
-    </div>
   </header>
 
-  <!-- Viewer Main Split View -->
+  <!-- Split View Layout -->
   <main class="viewer-layout">
-    <!-- Left Sidebar: Documents Selection -->
-    <aside class="doc-sidebar">
+    <!-- Left Sidebar: Document List -->
+    <aside class="docs-sidebar">
       <div class="sidebar-header">
-        <h3 class="sidebar-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-blue);">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
-          <span>เอกสารปริญญานิพนธ์หลัก</span>
-        </h3>
-        <div style="font-size: 0.72rem; color: #94a3b8; line-height: 1.4;">
-          เล่มรายงานฉบับสมบูรณ์ครอบคลุมเนื้อหาบทที่ 1–6 พร้อมภาคผนวกและระเบียบวิธีวิจัย
-        </div>
+        <h2><span>📚</span> เอกสารปริญญานิพนธ์หลัก</h2>
+        <p>เล่มรายงานฉบับสมบูรณ์ครอบคลุมเนื้อหาบทที่ 1–6 พร้อมภาคผนวกและระเบียบวิธีวิจัย</p>
       </div>
 
-      <div class="doc-list" id="doc-list-container">
-        <!-- Rendered dynamically via JavaScript -->
+      <div class="search-box">
+        <input type="text" id="doc-search" class="search-input" placeholder="🔍 ค้นหาเอกสาร..." oninput="filterDocuments()">
+      </div>
+
+      <div id="doc-list-container" class="doc-list">
+        <!-- Rendered via JS -->
       </div>
     </aside>
 
-    <!-- Right Main Panel: Native PDF Viewer -->
+    <!-- Right Main Panel: PDF Viewer -->
     <section class="viewer-main">
       <div class="viewer-toolbar">
         <div class="viewer-doc-info">
           <span id="active-badge" class="active-doc-badge">เล่มรายงานสมบูรณ์</span>
           <span id="active-title" class="active-doc-title">Oil Palm Plantation Detection Support System</span>
-          <span id="active-size" class="active-doc-meta">• 4.96 MB</span>
+          <span id="active-size" class="active-doc-meta">• 4.85 MB</span>
         </div>
 
         <div class="viewer-actions">
-          <a id="btn-open-tab" href="#" target="_blank" class="btn-action" title="เปิดอ่านในแท็บใหม่ของเบราว์เซอร์">
+          <a id="btn-open-tab" href="/api/documents/view/thesis_full" target="_blank" class="btn-action" title="เปิดอ่านในแท็บใหม่ของเบราว์เซอร์">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             <span>เปิดแท็บใหม่ ↗</span>
           </a>
-          <a id="btn-download" href="#" class="btn-action btn-action-primary" title="ดาวน์โหลดไฟล์ PDF เก็บไว้ในเครื่อง">
+          <a id="btn-download" href="/api/documents/download/thesis_full" class="btn-action btn-action-primary" title="ดาวน์โหลดไฟล์ PDF เก็บไว้ในเครื่อง">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>ดาวน์โหลด PDF 📥</span>
           </a>
@@ -453,9 +477,26 @@
       <div class="iframe-container">
         <div id="loading-overlay" class="loading-overlay">
           <div class="spinner"></div>
-          <span style="font-size: 0.85rem; color: #94a3b8;">กำลังโหลดไฟล์เอกสาร PDF...</span>
+          <span id="loading-text" style="font-size: 0.85rem; color: #94a3b8;">กำลังโหลดเล่มเอกสารวิจัย PDF...</span>
         </div>
-        <iframe id="pdf-frame" class="pdf-frame" src="" onload="hideLoading()"></iframe>
+
+        <!-- PDF.js Canvas Navigation Toolbar -->
+        <div id="pdf-toolbar" style="display: flex; gap: 10px; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.95); padding: 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 5;">
+          <button id="pdf-prev" class="btn-action" style="padding: 4px 12px; cursor: pointer;">◀ หน้าก่อน</button>
+          <span style="font-size: 0.85rem; color: #cbd5e1; font-weight: 500;">
+            หน้า <span id="pdf-page-num" style="color: #38bdf8; font-weight: 700;">1</span> / <span id="pdf-page-count">...</span>
+          </span>
+          <button id="pdf-next" class="btn-action" style="padding: 4px 12px; cursor: pointer;">หน้าถัดไป ▶</button>
+          <div style="width: 1px; height: 16px; background: rgba(255,255,255,0.15); margin: 0 4px;"></div>
+          <button id="pdf-zoom-out" class="btn-action" style="padding: 4px 8px; cursor: pointer;">−</button>
+          <span id="pdf-zoom-val" style="font-size: 0.8rem; color: #94a3b8; min-width: 45px; text-align: center;">100%</span>
+          <button id="pdf-zoom-in" class="btn-action" style="padding: 4px 8px; cursor: pointer;">+</button>
+        </div>
+
+        <!-- Canvas Scroll Area -->
+        <div id="pdf-canvas-wrapper" style="flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 20px 10px; background: #080c14;">
+          <canvas id="pdf-canvas" style="box-shadow: 0 10px 30px rgba(0,0,0,0.7); border-radius: 4px; max-width: 100%; height: auto;"></canvas>
+        </div>
       </div>
     </section>
   </main>
@@ -463,6 +504,73 @@
   <script>
     let allDocuments = [];
     let currentDocId = "thesis_full";
+    let pdfDoc = null;
+    let pageNum = 1;
+    let pageRendering = false;
+    let pageNumPending = null;
+    let scale = 1.30;
+    const canvas = document.getElementById('pdf-canvas');
+    const ctx = canvas.getContext('2d');
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    function renderPage(num) {
+      if (!pdfDoc) return;
+      pageRendering = true;
+      pdfDoc.getPage(num).then(function(page) {
+        const viewport = page.getViewport({scale: scale});
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        const renderContext = {
+          canvasContext: ctx,
+          viewport: viewport
+        };
+        const renderTask = page.render(renderContext);
+        renderTask.promise.then(function() {
+          pageRendering = false;
+          if (pageNumPending !== null) {
+            renderPage(pageNumPending);
+            pageNumPending = null;
+          }
+        });
+      });
+      document.getElementById('pdf-page-num').textContent = num;
+    }
+
+    function queueRenderPage(num) {
+      if (pageRendering) {
+        pageNumPending = num;
+      } else {
+        renderPage(num);
+      }
+    }
+
+    document.getElementById('pdf-prev').addEventListener('click', () => {
+      if (pageNum <= 1) return;
+      pageNum--;
+      queueRenderPage(pageNum);
+    });
+
+    document.getElementById('pdf-next').addEventListener('click', () => {
+      if (!pdfDoc || pageNum >= pdfDoc.numPages) return;
+      pageNum++;
+      queueRenderPage(pageNum);
+    });
+
+    document.getElementById('pdf-zoom-in').addEventListener('click', () => {
+      scale = Math.min(3.0, scale + 0.2);
+      document.getElementById('pdf-zoom-val').textContent = Math.round((scale / 1.30) * 100) + '%';
+      queueRenderPage(pageNum);
+    });
+
+    document.getElementById('pdf-zoom-out').addEventListener('click', () => {
+      scale = Math.max(0.6, scale - 0.2);
+      document.getElementById('pdf-zoom-val').textContent = Math.round((scale / 1.30) * 100) + '%';
+      queueRenderPage(pageNum);
+    });
 
     async function loadDocuments() {
       try {
@@ -471,7 +579,6 @@
         allDocuments = data.documents || [];
         renderDocumentList();
         
-        // Check URL params for specific doc_id
         const params = new URLSearchParams(window.location.search);
         const docParam = params.get("doc");
         if (docParam && allDocuments.some(d => d.id === docParam)) {
@@ -502,7 +609,6 @@
         return;
       }
 
-      // Group by category
       const categories = {};
       filtered.forEach(d => {
         if (!categories[d.category]) categories[d.category] = [];
@@ -515,7 +621,7 @@
 
         const title = document.createElement("div");
         title.className = "category-title";
-        title.innerHTML = `<span>${getCategoryIcon(catName)}</span> <span>${catName}</span> (${docs.length})`;
+        title.innerHTML = `<span>🏆</span> <span>${catName}</span> (${docs.length})`;
         group.appendChild(title);
 
         docs.forEach(doc => {
@@ -538,13 +644,6 @@
       });
     }
 
-    function getCategoryIcon(cat) {
-      if (cat.includes("Full Thesis")) return "🏆";
-      if (cat.includes("Presentation Slides")) return "📽️";
-      if (cat.includes("Individual Chapters")) return "📖";
-      return "🔬";
-    }
-
     function filterDocuments() {
       const q = document.getElementById("doc-search").value.trim();
       renderDocumentList(q);
@@ -556,25 +655,48 @@
 
       currentDocId = docId;
 
-      // Update UI Header
       document.getElementById("active-badge").textContent = doc.badge;
       document.getElementById("active-title").textContent = doc.title;
       document.getElementById("active-size").textContent = `• ${doc.size_formatted}`;
 
-      // Update Action Links
       document.getElementById("btn-open-tab").href = doc.view_url;
       document.getElementById("btn-download").href = doc.download_url;
 
-      // Update Iframe Source & Loading
       showLoading();
-      const iframe = document.getElementById("pdf-frame");
-      iframe.src = doc.view_url;
+      if (window.pdfjsLib) {
+        pdfjsLib.getDocument(doc.view_url).promise.then(function(pdfDoc_) {
+          pdfDoc = pdfDoc_;
+          document.getElementById('pdf-page-count').textContent = pdfDoc.numPages;
+          pageNum = 1;
+          renderPage(pageNum);
+          hideLoading();
+        }).catch(function(err) {
+          console.error("PDF.js render error:", err);
+          hideLoading();
+          const wrapper = document.getElementById('pdf-canvas-wrapper');
+          if (wrapper) {
+            wrapper.innerHTML = `
+              <div style="text-align:center; padding: 40px 20px; color:#cbd5e1;">
+                <div style="font-size: 2.5rem; margin-bottom: 12px;">📑</div>
+                <h3 style="color:#f87171; margin-bottom: 8px;">ไม่สามารถเรนเดอร์ PDF บนแคนวาสของเบราว์เซอร์นี้ได้โดยตรง</h3>
+                <p style="color:#94a3b8; max-width: 500px; margin: 0 auto 20px auto; font-size: 0.9rem;">
+                  ท่านสามารถเปิดอ่านเอกสารวิจัยฉบับสมบูรณ์ (173 หน้า, 4.85 MB) ได้ทันทีผ่านปุ่มด้านบน
+                </p>
+                <div style="display:flex; gap:12px; justify-content:center;">
+                  <a href="${doc.view_url}" target="_blank" class="btn-action" style="background:#2563eb; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:600;">เปิดแท็บใหม่ ↗</a>
+                  <a href="${doc.download_url}" class="btn-action" style="background:#059669; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:600;">ดาวน์โหลด PDF 📥</a>
+                </div>
+              </div>
+            `;
+          }
+        });
+      } else {
+        hideLoading();
+      }
 
-      // Update Active Card Highlights
       document.querySelectorAll(".doc-card").forEach(c => c.classList.remove("active"));
       renderDocumentList(document.getElementById("doc-search").value.trim());
 
-      // Update URL without reload
       const url = new URL(window.location);
       url.searchParams.set("doc", docId);
       window.history.replaceState({}, "", url);
@@ -593,9 +715,7 @@
       }, 250);
     }
 
-    // Auto-init
     window.addEventListener("DOMContentLoaded", loadDocuments);
   </script>
 </body>
 </html>
-

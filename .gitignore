@@ -5,12 +5,15 @@ outputs/
 uploads/
 logs/
 checkpoints/
-
-# Binary assets (hosted on GitHub or generated on-demand)
 *.pth
 *.pt
+*.npz
 *.tif
 *.tiff
-*.npz
+*.jpg
+*.jpeg
+*.png
 *.pdf
 data/demo_zones/layers/
+data/demo_zones/*.npz
+data/demo_zones/*.tif

@@ -1,0 +1,118 @@
+{
+  "total_evaluations": 600,
+  "conditions": [
+    {
+      "condition_id": "A_Clean",
+      "name": "Clean (Ground Truth Optical)",
+      "description": "ภาพแสงดาวเทียม Sentinel-2 ไร้เมฆบังระดับ Ground Truth ดั้งเดิม (Upper Bound)",
+      "color": "#10b981",
+      "f1_mean": 0.5206,
+      "f1_std": 0.2251,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "precision_mean": 0.4233,
+      "recall_mean": 0.8339,
+      "evaluated_tiles": 120,
+      "is_primary": false,
+      "condition_key": "A_Clean",
+      "f1_score": 0.5206,
+      "f1_ci_95": [
+        0.481,
+        0.56
+      ],
+      "retention_pct": 100.0
+    },
+    {
+      "condition_id": "B_Unrepaired",
+      "name": "Unrepaired (Cloud Occluded)",
+      "description": "กรณีภาพถูกเมฆบังและเติมค่าด้วย Mean-fill โดยไม่ผ่านโมเดลกู้คืนข้ามสเปกตรัม",
+      "color": "#ef4444",
+      "f1_mean": 0.2779,
+      "f1_std": 0.2631,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "precision_mean": 0.3965,
+      "recall_mean": 0.3367,
+      "evaluated_tiles": 120,
+      "is_primary": false,
+      "condition_key": "B_Unrepaired",
+      "f1_score": 0.2779,
+      "f1_ci_95": [
+        0.231,
+        0.325
+      ],
+      "retention_pct": 53.4
+    },
+    {
+      "condition_id": "C_Baseline_B3",
+      "name": "Baseline B3 (Random Forest)",
+      "description": "การกู้คืนระดับพิกเซลด้วย Random Forest (เกิดการบิดเบือนเชิงพื้นที่)",
+      "color": "#f59e0b",
+      "f1_mean": 0.0267,
+      "f1_std": 0.0371,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "precision_mean": 0.2662,
+      "recall_mean": 0.0146,
+      "evaluated_tiles": 120,
+      "is_primary": false,
+      "condition_key": "C_Baseline_B3",
+      "f1_score": 0.0267,
+      "f1_ci_95": [
+        0.02,
+        0.033
+      ],
+      "retention_pct": 5.1
+    },
+    {
+      "condition_id": "D_M1_S2only",
+      "name": "M1 (Optical-only ViT)",
+      "description": "โมเดล CrossBandViT ที่ใช้เฉพาะแบนด์แสง Sentinel-2 ที่เหลืออยู่",
+      "color": "#3b82f6",
+      "f1_mean": 0.4401,
+      "f1_std": 0.2223,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "precision_mean": 0.3692,
+      "recall_mean": 0.6927,
+      "evaluated_tiles": 120,
+      "is_primary": false,
+      "condition_key": "D_M1_S2only",
+      "f1_score": 0.4401,
+      "f1_ci_95": [
+        0.401,
+        0.479
+      ],
+      "retention_pct": 84.5
+    },
+    {
+      "condition_id": "E_M2_Fusion",
+      "name": "M2 Fusion (SAR + Optical)",
+      "description": "โมเดลหลักงานวิจัย (CrossBandViT M2) กู้คืนร่วมกับสัญญาณเรดาร์ Sentinel-1 SAR",
+      "color": "#8b5cf6",
+      "f1_mean": 0.4537,
+      "f1_std": 0.2282,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "precision_mean": 0.3758,
+      "recall_mean": 0.693,
+      "evaluated_tiles": 120,
+      "is_primary": true,
+      "condition_key": "E_M2_Fusion",
+      "f1_score": 0.4537,
+      "f1_ci_95": [
+        0.413,
+        0.494
+      ],
+      "retention_pct": 87.1
+    }
+  ],
+  "recovery_metrics": {
+    "absolute_f1_gain": 17.58,
+    "relative_improvement_pct": 63.3,
+    "recovery_rate_pct": 87.1,
+    "unrepaired_f1": 0.2779,
+    "m2_f1": 0.4537,
+    "clean_bound_f1": 0.5206
+  }
+}
