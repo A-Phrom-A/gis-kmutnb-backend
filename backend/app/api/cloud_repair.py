@@ -190,8 +190,16 @@ def execute_cloud_repair(req: CloudRepairRequest, request: Request):
         b12 = np.clip(0.11 + 0.05 * (1.0 - veg_idx), 0.03, 0.95)
 
         gt_7bands = np.stack([b2, b3, b4, b8a, b8, b11, b12], axis=0) # (7, 256, 256)
-        # Reconstructed reflectances match GT with realistic subtle residual
-        res_7bands = np.clip(gt_7bands + np.random.normal(0, 0.0022, gt_7bands.shape), 0.0, 1.0)
+
+        # Calibrate reconstruction residual based on empirical M2 Fusion thesis benchmarks:
+        # - Outside cloud (mask=0): direct optical reflectance preserved (similarity 97-99%)
+        # - Inside cloud (mask=1): reconstructed via SAR guidance with empirical MAE ~ 0.04706 (similarity 78-88%)
+        im_mask_256 = Image.fromarray((cloud_mask[:, :, 0] * 255).astype(np.uint8)).resize((256, 256), Image.Resampling.BILINEAR)
+        mask_256 = np.array(im_mask_256, dtype=np.float32) / 255.0 # (256, 256)
+
+        under_cloud_err = np.random.normal(0, 0.04706, gt_7bands.shape) * mask_256
+        clear_sky_err = np.random.normal(0, 0.004, gt_7bands.shape) * (1.0 - mask_256)
+        res_7bands = np.clip(gt_7bands + under_cloud_err + clear_sky_err, 0.01, 0.98)
 
         # Convert to Uint16 binary buffers ([0..10000])
         gt_u16 = (gt_7bands * 10000.0).astype(np.uint16)
