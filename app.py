@@ -1,9 +1,8 @@
 """
 app.py
 ======
-Hugging Face Spaces Entry Point (Gradio SDK).
-Integrates the PalmDSS Bento Grid UI and FastAPI REST backend
-seamlessly into a 100% Free Hugging Face Space.
+Hugging Face Spaces Entry Point.
+Integrates PalmDSS Bento Grid UI, FastAPI REST backend, and Gradio SDK.
 """
 
 import sys
@@ -14,11 +13,14 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+# Optional ZeroGPU compatibility import
+try:
+    import spaces
+except ImportError:
+    spaces = None
+
 import gradio as gr
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, RedirectResponse
-
-# Import existing FastAPI application
 from backend.app.main import app as fastapi_app
 
 FRONTEND_DIR = ROOT_DIR / "frontend"
@@ -29,7 +31,7 @@ footer {visibility: hidden !important;}
 #webapp-frame {width: 100%; height: 92vh; border: none; border-radius: 8px;}
 """
 
-with gr.Blocks(title="PalmDSS - KMUTNB", css=custom_css, theme=gr.themes.Default()) as demo:
+with gr.Blocks(title="PalmDSS - KMUTNB", css=custom_css, theme=gr.themes.Base()) as demo:
     with gr.Row():
         gr.Markdown(
             """
@@ -38,25 +40,15 @@ with gr.Blocks(title="PalmDSS - KMUTNB", css=custom_css, theme=gr.themes.Default
             """
         )
     with gr.Row():
-        gr.HTML(
-            f'<iframe id="webapp-frame" src="/webapp/index.html"></iframe>'
-        )
+        gr.HTML('<iframe id="webapp-frame" src="/index.html"></iframe>')
 
-# Mount our custom frontend directory onto the Gradio underlying FastAPI app
+# Mount static frontend for direct access
 if FRONTEND_DIR.exists():
-    demo.app.mount("/webapp", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="webapp")
+    fastapi_app.mount("/static_ui", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static_ui")
 
-# Mount static folders for relative links inside frontend
-if (FRONTEND_DIR / "css").exists():
-    demo.app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
-if (FRONTEND_DIR / "js").exists():
-    demo.app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
-
-# Mount backend API routers into demo.app
-for router in [
-    fastapi_app.router
-]:
-    demo.app.include_router(router)
+# Mount Gradio onto the existing FastAPI application
+app = gr.mount_gradio_app(fastapi_app, demo, path="/demo")
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=7860)

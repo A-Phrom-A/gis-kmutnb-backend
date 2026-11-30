@@ -4,7 +4,7 @@ emoji: 🌴
 colorFrom: green
 colorTo: blue
 sdk: gradio
-sdk_version: 4.44.0
+sdk_version: 5.9.1
 app_file: app.py
 pinned: false
 ---
@@ -21,5 +21,5 @@ An interactive Web GIS Decision Support System combining Sentinel-1 SAR and Sent
 
 ## System Architecture
 - **AI Core**: `gis-kmutnb-core` (Vision Transformer & Cloud-MAE)
-- **Backend**: FastAPI + Uvicorn + Gradio
+- **Backend**: FastAPI + Uvicorn + Gradio 5
 - **Frontend**: MapLibre GL + Deck.GL + Bento Grid UI
