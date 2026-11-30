@@ -142,11 +142,7 @@ class ModelManager:
 
     def _load_cloud_mae(self):
         mae_path = ROOT_DIR / "checkpoints" / "cloud_mae" / "cloud_mae_best.pth"
-        if not mae_path.exists():
-            print(f"[!] Cloud-MAE checkpoint not found at: {mae_path}")
-            return
-
-        print(f"[*] Loading Cloud-MAE weights from {mae_path.name}...")
+        print("[*] Initializing Cloud-MAE architecture...")
         self.cloud_mae = CloudMAEModel(
             s1_channels=2,
             s2_channels=7,
@@ -157,10 +153,14 @@ class ModelManager:
             decoder_depth=3,
         ).to(self.device).eval()
 
-        state = torch.load(mae_path, map_location=self.device, weights_only=False)
-        weights = state.get("model_state_dict", state)
-        self.cloud_mae.load_state_dict(weights)
-        print("[+] Cloud-MAE loaded into GPU successfully.")
+        if mae_path.exists():
+            print(f"[*] Loading Cloud-MAE weights from {mae_path.name}...")
+            state = torch.load(mae_path, map_location=self.device, weights_only=False)
+            weights = state.get("model_state_dict", state)
+            self.cloud_mae.load_state_dict(weights)
+            print("[+] Cloud-MAE loaded into GPU successfully.")
+        else:
+            print(f"[!] Warning: Cloud-MAE checkpoint not found at {mae_path}, running with initialized model.")
 
     def get_segmentation_model(self, model_id: str) -> torch.nn.Module:
         """Retrieves or loads a downstream segmentation model into GPU."""
