@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  gis-kmutnb-webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gis-kmutnb-app:latest
+    container_name: gis_kmutnb_web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Mount outputs, checkpoints, and logs for persistent storage
+      - ./checkpoints:/app/checkpoints
+      - ./outputs:/app/outputs
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    # GPU Acceleration configuration (requires NVIDIA Container Toolkit)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
