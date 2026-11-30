@@ -6,8 +6,14 @@ Integrates the PalmDSS Bento Grid UI and FastAPI REST backend
 seamlessly into a 100% Free Hugging Face Space.
 """
 
+import sys
 import os
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import gradio as gr
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
@@ -15,7 +21,6 @@ from fastapi.responses import FileResponse, RedirectResponse
 # Import existing FastAPI application
 from backend.app.main import app as fastapi_app
 
-ROOT_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
 custom_css = """
