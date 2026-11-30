@@ -58,6 +58,8 @@ def _get_doc_or_404(doc_id: str) -> Dict[str, Any]:
     raise HTTPException(status_code=404, detail="No document registered.")
 
 
+@router.get("")
+@router.get("/")
 @router.get("/list")
 def list_documents():
     """Lists the official thesis document with file metadata."""

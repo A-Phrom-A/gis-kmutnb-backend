@@ -35,11 +35,426 @@ ZONES_DIR = ROOT_DIR / "data" / "demo_zones"
 _PALMS_GEOJSON_CACHE = {}
 
 
+FALLBACK_MANIFEST = {
+  "zones": [
+    {
+      "zone_id": 1,
+      "name": "Zone 1 — บ้านบึง-ใต้ (Ban Bueng South)",
+      "description": "สวนปาล์มแปลงใหญ่หนาแน่น พื้นที่ปลูกคุณภาพสูง",
+      "center": [
+        101.39172559646673,
+        13.114335106831604
+      ],
+      "bounds": [
+        101.36791783170682,
+        13.091012226708672,
+        101.41553336122665,
+        13.137657986954533
+      ],
+      "dimensions": [
+        2219,
+        2232
+      ],
+      "num_palms": 509,
+      "total_palm_area_rai": 5569.0,
+      "mean_ndvi": 0.655,
+      "files": {
+        "gsat_tif": "sam_segment/1.tif",
+        "s1_tif": "data/demo_zones/zone_1_s1.tif",
+        "s2_tif": "data/demo_zones/zone_1_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_1_ndvi.tif",
+        "palms_geojson": "data/demo_zones/zone_1_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 2,
+      "name": "Zone 2 — บ้านบึง-ตะวันออก (Ban Bueng East)",
+      "description": "แปลงปาล์มสลับสวนผลไม้และพื้นที่เกษตรกรรมผสม",
+      "center": [
+        101.47220421064435,
+        13.183562528818959
+      ],
+      "bounds": [
+        101.44838571685582,
+        13.160246231230703,
+        101.49602270443286,
+        13.206878826407214
+      ],
+      "dimensions": [
+        2220,
+        2232
+      ],
+      "num_palms": 344,
+      "total_palm_area_rai": 4223.1,
+      "mean_ndvi": 0.645,
+      "files": {
+        "gsat_tif": "sam_segment/2.tif",
+        "s1_tif": "data/demo_zones/zone_2_s1.tif",
+        "s2_tif": "data/demo_zones/zone_2_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_2_ndvi.tif",
+        "palms_geojson": "data/demo_zones/zone_2_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 3,
+      "name": "Zone 3 — บ้านบึง-เหนือ (Ban Bueng North)",
+      "description": "พื้นที่รอยต่อภูเขาและแปลงปาล์มหนุ่ม",
+      "center": [
+        101.404839,
+        13.242284999999992
+      ],
+      "bounds": [
+        101.38101650349999,
+        13.218939744999995,
+        101.4286614965,
+        13.26563025499999
+      ],
+      "dimensions": [
+        2220,
+        2235
+      ],
+      "num_palms": 250,
+      "total_palm_area_rai": 2995.1,
+      "mean_ndvi": 0.677,
+      "files": {
+        "gsat_tif": "sam_segment/3.tif",
+        "s1_tif": "data/demo_zones/zone_3_s1.tif",
+        "s2_tif": "data/demo_zones/zone_3_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_3_ndvi.tif",
+        "palms_geojson": "data/demo_zones/zone_3_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 4,
+      "name": "Zone 4 — ชลบุรี-ระยอง (Chonburi-Rayong Border)",
+      "description": "แปลงปาล์มน้ำมันเชิงพาณิชย์ขนาดใหญ่",
+      "center": [
+        101.51144,
+        13.068108
+      ],
+      "bounds": [
+        101.48761750349999,
+        13.04476274499999,
+        101.5352624965,
+        13.091453255000012
+      ],
+      "dimensions": [
+        2220,
+        2234
+      ],
+      "num_palms": 124,
+      "total_palm_area_rai": 1794.2,
+      "mean_ndvi": 0.719,
+      "files": {
+        "gsat_tif": "sam_segment/4.tif",
+        "s1_tif": "data/demo_zones/zone_4_s1.tif",
+        "s2_tif": "data/demo_zones/zone_4_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_4_ndvi.tif",
+        "palms_geojson": "data/demo_zones/zone_4_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 5,
+      "name": "Zone 5 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/5.tif",
+        "s1_tif": "data/demo_zones/zone_5_s1.tif",
+        "s2_tif": "data/demo_zones/zone_5_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_5_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_5_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 6,
+      "name": "Zone 6 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/6.tif",
+        "s1_tif": "data/demo_zones/zone_6_s1.tif",
+        "s2_tif": "data/demo_zones/zone_6_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_6_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_6_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 7,
+      "name": "Zone 7 — Test New Zone 7",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        99.45766,
+        9.170371
+      ],
+      "bounds": [
+        99.445995,
+        9.158779,
+        99.469326,
+        9.181963
+      ],
+      "dimensions": [
+        256,
+        256
+      ],
+      "num_palms": 4,
+      "total_palm_area_rai": 7950.6,
+      "mean_ndvi": 0.804,
+      "files": {
+        "gsat_tif": "sam_segment/7.tif",
+        "s1_tif": "data/demo_zones/zone_7_s1.tif",
+        "s2_tif": "data/demo_zones/zone_7_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_7_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_7_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 8,
+      "name": "Zone 8 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/8.tif",
+        "s1_tif": "data/demo_zones/zone_8_s1.tif",
+        "s2_tif": "data/demo_zones/zone_8_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_8_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_8_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 9,
+      "name": "Zone 9 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/9.tif",
+        "s1_tif": "data/demo_zones/zone_9_s1.tif",
+        "s2_tif": "data/demo_zones/zone_9_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_9_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_9_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 10,
+      "name": "Zone 10 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/10.tif",
+        "s1_tif": "data/demo_zones/zone_10_s1.tif",
+        "s2_tif": "data/demo_zones/zone_10_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_10_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_10_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 11,
+      "name": "Zone 11 — GEE Real Zone Test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย Verified Custom Vector)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 1,
+      "total_palm_area_rai": 16681.2,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/11.tif",
+        "s1_tif": "data/demo_zones/zone_11_s1.tif",
+        "s2_tif": "data/demo_zones/zone_11_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_11_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_11_palms.geojson"
+      }
+    },
+    {
+      "zone_id": 12,
+      "name": "Zone 12 — test",
+      "description": "พื้นที่นำเข้าใหม่ (ประมวลผลด้วย SAM-1 Auto-Segmentation)",
+      "center": [
+        101.391721,
+        13.114351
+      ],
+      "bounds": [
+        101.367435,
+        13.090547,
+        101.416007,
+        13.138155
+      ],
+      "dimensions": [
+        522,
+        522
+      ],
+      "num_palms": 232,
+      "total_palm_area_rai": 12903.3,
+      "mean_ndvi": 0.304,
+      "files": {
+        "gsat_tif": "sam_segment/12.tif",
+        "s1_tif": "data/demo_zones/zone_12_s1.tif",
+        "s2_tif": "data/demo_zones/zone_12_s2.tif",
+        "ndvi_tif": "data/demo_zones/zone_12_s2.tif",
+        "palms_geojson": "data/demo_zones/zone_12_palms.geojson"
+      }
+    }
+  ]
+}
+
+def _ensure_geojson(zone_id: int) -> Path:
+    target_path = ZONES_DIR / f"zone_{zone_id}_palms.geojson"
+    if target_path.exists():
+        return target_path
+    for cand in [
+        Path("/app/data/demo_zones") / f"zone_{zone_id}_palms.geojson",
+        Path.cwd() / "data" / "demo_zones" / f"zone_{zone_id}_palms.geojson",
+        Path(__file__).resolve().parents[3] / "data" / "demo_zones" / f"zone_{zone_id}_palms.geojson",
+    ]:
+        if cand.exists():
+            return cand
+    try:
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        url = f"https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-backend/main/data/demo_zones/zone_{zone_id}_palms.geojson"
+        print(f"[*] Fetching remote zone_{zone_id}_palms.geojson: {url}...")
+        import urllib.request
+        urllib.request.urlretrieve(url, str(target_path))
+        return target_path
+    except Exception as e:
+        print(f"[!] Warning: Remote GeoJSON fetch error: {e}")
+        return target_path
+
+
+def _ensure_health_analytics(zone_id: int) -> Path:
+    target_path = ZONES_DIR / f"zone_{zone_id}_health_analytics.json"
+    if target_path.exists():
+        return target_path
+    for cand in [
+        Path("/app/data/demo_zones") / f"zone_{zone_id}_health_analytics.json",
+        Path.cwd() / "data" / "demo_zones" / f"zone_{zone_id}_health_analytics.json",
+        Path(__file__).resolve().parents[3] / "data" / "demo_zones" / f"zone_{zone_id}_health_analytics.json",
+    ]:
+        if cand.exists():
+            return cand
+    try:
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        url = f"https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-backend/main/data/demo_zones/zone_{zone_id}_health_analytics.json"
+        import urllib.request
+        urllib.request.urlretrieve(url, str(target_path))
+        return target_path
+    except Exception:
+        return target_path
+
+
 def get_manifest():
-    if not MANIFEST_PATH.exists():
-        raise HTTPException(status_code=404, detail="Zones manifest not found. Please run prepare_demo_zones.py.")
-    with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
+    for p in [
+        MANIFEST_PATH,
+        Path("/app/data/demo_zones/zones_manifest.json"),
+        Path.cwd() / "data" / "demo_zones" / "zones_manifest.json",
+        Path(__file__).resolve().parents[3] / "data" / "demo_zones" / "zones_manifest.json",
+    ]:
+        if p.exists():
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+    try:
+        MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+        url = "https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-backend/main/data/demo_zones/zones_manifest.json"
+        import urllib.request
+        urllib.request.urlretrieve(url, str(MANIFEST_PATH))
+        with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        pass
+    return FALLBACK_MANIFEST
 
 
 
@@ -83,26 +498,14 @@ def get_zone_palms_geojson(zone_id: int, mode: str = "gt", model_id: str = "late
             headers={"Cache-Control": "public, max-age=3600"},
         )
 
-    geojson_path = ZONES_DIR / f"zone_{zone_id}_palms.geojson"
-    if not geojson_path.exists():
-        # Check candidate locations
-        for cand in [Path("/app/data/demo_zones"), Path.cwd() / "data" / "demo_zones"]:
-            if (cand / f"zone_{zone_id}_palms.geojson").exists():
-                geojson_path = cand / f"zone_{zone_id}_palms.geojson"
-                break
-    if not geojson_path.exists():
-        # Graceful synthesized parcel collection if file missing
-        print(f"[!] Warning: GeoJSON for Zone {zone_id} not found at {geojson_path}, generating fallback.")
-        return JSONResponse(
-            content={
-                "type": "FeatureCollection",
-                "summary": {"total_parcels": 0, "palm_count": 0, "total_area_rai": 0},
-                "features": []
-            }
-        )
-
-    with open(geojson_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    geojson_path = _ensure_geojson(zone_id)
+    data = {"features": []}
+    if geojson_path.exists():
+        try:
+            with open(geojson_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception as e:
+            print(f"[!] Error reading geojson: {e}")
 
     # Real raster-to-polygon zonal statistics directly from deep learning model inference mask
     zonal_res = compute_zonal_palm_overlap(zone_id, model_id, threshold=0.40)
