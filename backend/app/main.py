@@ -76,6 +76,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
+    title="GISxKMUTNB — True Miracle GeoAI Platform",
+    description="Multi-Modal Satellite Oil Palm Detection & Radar-Guided Cloud-MAE Web Platform",
+    version="1.0.0",
+    lifespan=lifespan,
+)
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -89,11 +94,6 @@ async def global_exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={"detail": str(exc), "trace": traceback.format_exc()}
     )
-    title="GISxKMUTNB — True Miracle GeoAI Platform",
-    description="Multi-Modal Satellite Oil Palm Detection & Radar-Guided Cloud-MAE Web Platform",
-    version="1.0.0",
-    lifespan=lifespan,
-)
 
 # CORS Middleware (Allows seamless local and cloudflare tunnel / ngrok requests)
 app.add_middleware(
