@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>งานวิจัยและผลทดสอบโมเดล — True Miracle GeoAI | GISxKMUTNB</title>
+  <meta name="description" content="Cross-Band Satellite Imagery Recovery & Multi-Modal Foundation Research Benchmarks by KMUTNB">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="/css/style.css?v=20261019_02">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-studio: #080c15;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-green: #10b981;
+      --accent-cyan: #38bdf8;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    /* Force proper scrolling & override style.css 100vh lock */
+    html {
+      height: auto !important;
+      min-height: 100% !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      height: auto !important;
+      min-height: 100vh !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      background: var(--bg-studio);
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 55%);
+      color: var(--text-main);
+      font-family: 'Kanit', 'Plus Jakarta Sans', 'Sarabun', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .research-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(20, 29, 47, 0.9) 0%, rgba(13, 19, 32, 0.95) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 20px;
+      padding: 36px 40px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      right: -10%;
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 0 0 14px 0;
+      background: linear-gradient(90deg, #ffffff 40%, #93c5fd 80%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.05rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      max-width: 1050px;
+      margin: 0 0 24px 0;
+    }
+
+    /* Telemetry KPI Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .kpi-card {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    /* Sticky Navigation Bar */
+    .section-nav-wrapper {
+      position: sticky;
+      top: 60px;
+      z-index: 40;
+      background: rgba(8, 12, 21, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 0;
+      margin: 0 -24px;
+      padding-left: 24px;
+      padding-right: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-nav {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .nav-pill {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .nav-pill:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.2);
+    }
+
+    .view-mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .view-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .view-toggle-btn.active {
+      background: var(--accent-cyan);
+      color: #080c15;
+      font-weight: 700;
+    }
+
+    /* Section Cards */
+    .research-section {
+      scroll-margin-top: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .content-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+    }
+
+    .card-main-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .card-sub-title {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* Bento Grid for Hypotheses */
+    .hypotheses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+    }
+
+    .h-card {
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .h-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .h-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .h-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .h-id {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .h-statement {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.45;
+    }
+
+    .h-evidence-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .h-evidence-box strong {
+      color: #38bdf8;
+    }
+
+    /* Comparison Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+
+    .styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    .styled-table th {
+      background: rgba(15, 23, 42, 0.95);
+      color: #cbd5e1;
+      font-weight: 600;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    .styled-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .styled-table tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .styled-table tr.highlight-row td {
+      background: rgba(16, 185, 129, 0.08);
+      font-weight: 600;
+    }
+
+    /* Downstream 5-Condition Cards */
+    .conditions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .cond-card {
+      background: rgba(11, 17, 32, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .cond-card.highlight {
+      border-color: rgba(139, 92, 246, 0.6);
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.1) 0%, rgba(15, 23, 42, 0.8) 100%);
+      box-shadow: 0 8px 32px rgba(139, 92, 246, 0.2);
+    }
+
+    .cond-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cond-f1 {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .cond-meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 8px;
+    }
+
+    /* Charts Container */
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .chart-card {
+      background: rgba(11, 17, 32, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-canvas-wrapper {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+
+    .chart-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    /* Tab-view mode toggle styling */
+    .single-tab-mode .research-section {
+      display: none;
+    }
+
+    .single-tab-mode .research-section.active-tab-section {
+      display: flex;
+    }
+
+    @media (max-width: 960px) {
+      .chart-grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .hypotheses-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-title {
+        font-size: 1.7rem;
+      }
+      .section-nav-wrapper {
+        top: 55px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="header-bar">
+    <div class="brand-section">
+      <div class="brand-logo">TM</div>
+      <div>
+        <h1 class="brand-title">True Miracle GeoAI</h1>
+        <div class="brand-subtitle">GISxKMUTNB • Oil Palm Intelligence</div>
+      </div>
+    </div>
+
+    <!-- Mode Switcher Tabs -->
+    <nav class="mode-tabs">
+      <a href="/" class="tab-btn" id="tab-explore" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+        <span>สำรวจและทดสอบโมเดล</span>
+      </a>
+      <a href="/cloudmae" class="tab-btn" id="tab-cloud" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span>ซ่อมแซมเมฆ (Cloud-MAE)</span>
+      </a>
+      <a href="/?mode=health" class="tab-btn" id="tab-health" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        <span>สุขภาพพืช (NDVI)</span>
+      </a>
+      <a href="/import" class="tab-btn" id="tab-upload" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        <span>นำเข้าและจัดการแปลง (Import)</span>
+      </a>
+      <a href="/research" class="tab-btn active" id="tab-research" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
+        <span>งานวิจัยและผลทดสอบ (Research)</span>
+      </a>
+      <a href="/pdf-viewer" class="tab-btn" id="tab-pdf" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>เอกสารวิจัย (PDF)</span>
+      </a>
+    </nav>
+
+    <!-- Header Actions & GPU Status -->
+    <div class="header-actions">
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        <span id="research-gpu-status">NVIDIA GPU Online</span>
+      </div>
+      <a href="/admin" class="admin-link-btn" id="link-admin" style="display: inline-flex; align-items: center; gap: 6px;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="1"/><rect x="12" y="6" width="3" height="12" rx="1"/><rect x="17" y="13" width="3" height="5" rx="1"/></svg>
+        <span>แดชบอร์ด & Log</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Research Workspace -->
+  <main class="research-container" id="main-research-container">
+
+    <!-- 1. Hero Presentation Banner -->
+    <section class="hero-banner">
+      <div class="hero-tag">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Scientific Benchmarking & Quality Gate Certified</span>
+      </div>
+      <h1 class="hero-title">Cross-Band Satellite Imagery Recovery & Multi-Modal Foundation Research</h1>
+      <p class="hero-desc">
+        งานวิจัยการกู้คืนข้อมูลดาวเทียมข้ามสเปกตรัมด้วยโมเดล Asymmetric Multi-Modal Vision Transformer (Sentinel-1 SAR → Sentinel-2 Optical) 
+        แก้ปัญหาเมฆบดบังข้อมูลในพื้นที่เกษตรกรรมเขตร้อนภาคใต้ของประเทศไทย ผ่านกระบวนการตรวจสอบคุณภาพทางวิทยาศาสตร์ 11 Quality Gates 
+        พร้อมชุดทดสอบอัตโนมัติ 80/80 รายการ และพิสูจน์ผลกระทบต่องานจำแนกแปลงปาล์มน้ำมันจริง
+      </p>
+
+      <!-- Telemetry KPI Strip -->
+      <div class="telemetry-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Quality Gates Audit</span>
+          <span class="kpi-value" style="color: var(--accent-green);">11 / 11</span>
+          <span class="kpi-sub">G0 ถึง G11 ผ่านครบ 100%</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Automated Unit Tests</span>
+          <span class="kpi-value" style="color: var(--accent-cyan);">80 / 80</span>
+          <span class="kpi-sub">End-to-end zero leakage</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Test Split Separation</span>
+          <span class="kpi-value" style="color: var(--accent-purple);">5,086.9 m</span>
+          <span class="kpi-sub">Spatial buffer isolation</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Downstream F1 Gain</span>
+          <span class="kpi-value" style="color: #34d399;">+17.58%</span>
+          <span class="kpi-sub">กู้คืน F1 สู่ 0.4537 (87.1% GT)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Sticky Navigation Bar & View Mode Toggle -->
+    <div class="section-nav-wrapper">
+      <nav class="section-nav" id="sticky-section-nav">
+        <a href="#sec-hypotheses" class="nav-pill active" data-target="sec-hypotheses">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>สมมติฐานและการพิสูจน์ (H1–H5)</span>
+        </a>
+        <a href="#sec-benchmarks" class="nav-pill" data-target="sec-benchmarks">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          <span>ผลทดสอบโมเดล (127 Patterns)</span>
+        </a>
+        <a href="#sec-downstream" class="nav-pill" data-target="sec-downstream">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>งานแปลงปาล์มน้ำมัน (Downstream)</span>
+        </a>
+        <a href="#sec-xai" class="nav-pill" data-target="sec-xai">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>xAI & ความโปร่งใสของโมเดล</span>
+        </a>
+        <a href="#sec-gates" class="nav-pill" data-target="sec-gates">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>บันทึกการตรวจรับรอง 11 Gates</span>
+        </a>
+      </nav>
+
+      <!-- View Switcher (Full Continuous Scroll vs Tab by Tab) -->
+      <div class="view-mode-toggle">
+        <button class="view-toggle-btn active" id="btn-view-continuous" title="แสดงทุกส่วนต่อเนื่องกัน สามารถเลื่อนอ่านได้ทั้งหมด">
+          📜 แสดงต่อเนื่องทั้งหมด
+        </button>
+        <button class="view-toggle-btn" id="btn-view-tabs" title="แสดงทีละหมวดหมู่">
+          📑 ดูทีละแท็บ
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: Hypotheses H1 - H5 -->
+    <section class="research-section active-tab-section" id="sec-hypotheses">
+      <div class="content-card">
+        <div class="card-title-row">
+          <div class="card-title-group">
+            <div class="card-title-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <div>
+              <h2 class="card-main-title">บทสรุปสมมติฐานทางวิทยาศาสตร์ 5 ประการ (H1–H5 Synthesis)</h2>
+              <p class="card-sub-title">ตรวจสอบตามกติกาการตัดสินที่ตรึงไว้ล่วงหน้า (Pre-Registration Protocol) ณ Gate G7</p>
+            </div>
+          </div>
+          <span class="hero-tag" style="margin:0; background:rgba(16, 185, 129, 0.15); border-color:rgba(16, 185, 129, 0.4); color:#34d399;">
+            5 / 5 Supported (100%)
+          </span>
+        </div>
+
+        <div class="hypotheses-grid" id="hypotheses-container">
+          <!-- Populated dynamically via /api/research/overview -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Benchmarks (127 Patterns) -->
+    <section class="research-section" id="sec-benchmarks">
+      <div class="content-card">
+        <div class="card-title-row">
+          <div class="card-title-group">
+            <div class="card-title-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            </div>
+            <div>
+              <h2 class="card-main-title">ตารางเปรียบเทียบผลการทดสอบบนชุดทดสอบจริง (Test Split Overall)</h2>
+              <p class="card-sub-title">ประเมิน 1,137 เงื่อนไขทดสอบ บน 1,929 ไทล์ทดสอบอิสระที่แยกบัฟเฟอร์เด็ดขาด ≥ 5,000 ม.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="styled-table" id="models-benchmark-table">
+            <thead>
+              <tr>
+                <th>สถาปัตยกรรมโมเดล</th>
+                <th>เงื่อนไขเรดาร์ SAR</th>
+                <th>MAE (ต่ำสุด=ดี)</th>
+                <th>RMSE</th>
+                <th>PSNR (dB)</th>
+                <th>SSIM</th>
+                <th>SAM (องศา)</th>
+                <th>Recovery Rate (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Dynamic rows populated via /api/research/benchmarks -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="chart-grid-2" style="margin-top: 14px;">
+          <div class="chart-card">
+            <h3 class="chart-title">อัตราการลดความคลาดเคลื่อนด้วยเรดาร์ (SAR Gain ΔMAE vs k)</h3>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chart-sar-gain"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">ความแม่นยำเทียบระดับเมฆบดบัง (MAE by Missing Bands k)</h3>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chart-mae-k"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Downstream Palm Tasks -->
+    <section class="research-section" id="sec-downstream">
+      <div class="content-card">
+        <div class="card-title-row">
+          <div class="card-title-group">
+            <div class="card-title-icon" style="color: #34d399; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3);">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+              <h2 class="card-main-title">การฟื้นฟูความถูกต้องในการจำแนกแปลงปาล์มน้ำมัน (Downstream Segmentation)</h2>
+              <p class="card-sub-title">ประเมินผ่านโมเดลจำแนกจริงที่ตรึงน้ำหนัก (ViTPalmModel frozen checkpoint) บน 4,726 แปลงปาล์ม</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="conditions-grid" id="downstream-cards-container">
+          <!-- Populated dynamically via /api/research/downstream -->
+        </div>
+
+        <div class="chart-card" style="margin-top: 10px;">
+          <h3 class="chart-title">การเปรียบเทียบค่า F1-Score และ 95% Bootstrap Confidence Intervals</h3>
+          <div class="chart-canvas-wrapper">
+            <canvas id="chart-downstream-f1"></canvas>
+          </div>
+        </div>
+
+        <!-- Educational Metric Guide: Downstream F1 Interpretation -->
+        <div class="metric-guide-box" style="margin-top: 18px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 12px; padding: 18px 20px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; cursor: pointer;" onclick="toggleGuide('guide-downstream-body', 'guide-downstream-icon')">
+            <span style="font-weight: 700; font-size: 0.95rem; color: #34d399; display: flex; align-items: center; gap: 8px;">
+              <svg class="svg-icon" viewBox="0 0 24 24" style="color: #34d399;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>💡 คำอธิบายความหมายของค่าตัวเลข (Metric Interpretation Guide): Downstream F1-Score</span>
+            </span>
+            <span id="guide-downstream-icon" style="font-size: 0.8rem; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 3px 9px; border-radius: 6px;">คลิกเพื่อย่อ/ขยาย ▲</span>
+          </div>
+
+          <div id="guide-downstream-body" style="display: flex; flex-direction: column; gap: 12px; font-size: 0.82rem; line-height: 1.6; color: #cbd5e1;">
+            <div style="background: rgba(255,255,255,0.03); border-left: 3px solid #10b981; padding: 10px 14px; border-radius: 0 8px 8px 0;">
+              <strong style="color: #34d399;">1. ทำไมเพดานคะแนน Clean Upper Bound ถึงอยู่ที่ 0.5206 (ไม่ถึง 1.0)?</strong>
+              <div style="color: #94a3b8; margin-top: 4px;">
+                ในภารกิจจำแนกแปลงปาล์มระดับพิกเซลจากภาพถ่ายดาวเทียม Sentinel-2 (ขนาด 10 เมตรต่อพิกเซล) ขอบเขตแปลงปาล์มจริงมีถนนดิน ร่องคูน้ำระบายน้ำ และคันดินคั่นระหว่างแปลง ทำให้พิกเซลขอบแปลงมีความซับซ้อน (Mixed Pixels) สูงมาก แม้กระทั่งภาพในวันที่ท้องฟ้าแจ่มใส 100% ไร้เมฆ โมเดล ViTPalm ทำได้ <b>F1 = 0.5206</b> ดังนั้นตัวเลข 0.5206 จึงถือเป็น <b>"เพดานคะแนนสูงสุดในอุดมคติ (Upper Bound Ceiling = 100%)"</b> ที่เป็นไปได้ในโลกความจริง
+              </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 0 8px 8px 0;">
+              <strong style="color: #38bdf8;">2. โมเดลหลัก M2 Fusion ได้ 0.4537 ดีแค่ไหน และตัวเลขสูงต่ำหมายถึงอะไร?</strong>
+              <div style="color: #94a3b8; margin-top: 4px;">
+                <b>F1 = 0.4537 คิดเป็นการกู้คืนความถูกต้องได้ถึง 87.1% ของภาพสมบูรณ์</b> ซึ่งสูงมากเมื่อเทียบกับกรณีภาพติดเมฆเดิม (Unrepaired) ที่ตกฮวบเหลือเพียง <b>0.2779 (53.4%)</b> โดยการผสานคลื่นเรดาร์ SAR สามารถกู้คืนความแม่นยำกลับมาได้ถึง <b>+17.58% F1 (+63.2% relative improvement)</b> แปลว่าแปลงปาล์มที่เคยถูกเมฆบดบังจนตรวจจับไม่เจอ สามารถกู้คืนกลับมาตรวจจับได้เกือบทั้งหมด
+              </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); border-left: 3px solid #a855f7; padding: 10px 14px; border-radius: 0 8px 8px 0;">
+              <strong style="color: #c084fc;">3. ทำไมโมเดล M2 (0.4537) ถึงเหนือกว่า M1 Optical-Only (0.4401)?</strong>
+              <div style="color: #94a3b8; margin-top: 4px;">
+                โมเดล M1 ใช้ข้อมูลแสง Sentinel-2 เพียงอย่างเดียว แม้โครงข่าย Attention จะเดาข้อมูลจากแบนด์แสงอื่นได้ในเมฆบาง แต่หากเป็นเมฆหนาทึบ แสงจะถูกปิดกั้น 100% ส่วน <b>โมเดล M2 ได้รับสัญญาณเรดาร์ Sentinel-1 SAR (Dual-Pol VV, VH)</b> ซึ่งเป็นคลื่นไมโครเวฟความถี่ C-band ที่ทะลุผ่านเมฆ ฝน และหมอกควันลงไปสะท้อนเรือนยอดปาล์มได้ 100% จึงให้ข้อมูลโครงสร้างพืชที่แม่นยำแม้ใต้เมฆหนา
+              </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); border-left: 3px solid #f59e0b; padding: 10px 14px; border-radius: 0 8px 8px 0;">
+              <strong style="color: #fbbf24;">4. ทำไม Baseline เติมค่าเฉลี่ยสถิติ (Random Forest B3) ถึงได้เพียง 0.0267?</strong>
+              <div style="color: #94a3b8; margin-top: 4px;">
+                การเติมค่าเฉลี่ยทางสถิติแบบดั้งเดิม (Mean-fill / Classical ML) ทำลายโครงสร้างเชิงพื้นที่ (Spatial Context) และความสอดคล้องทางฟิสิกส์ระหว่างช่วงคลื่น ทำให้พิกเซลกลายเป็นสัญญาณรบกวน ส่งผลให้โมเดลจำแนกผิดพลาดและตรวจจับแปลงปาล์มไม่ได้เกือบทั้งหมด (กู้คืนได้เพียง 5.1%) พิสูจน์ว่าจำเป็นต้องใช้โมเดล Deep Learning ข้ามสเปกตรัมเท่านั้น
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: xAI & Transparency -->
+    <section class="research-section" id="sec-xai">
+      <div class="content-card">
+        <div class="card-title-row">
+          <div class="card-title-group">
+            <div class="card-title-icon" style="color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); border-color: rgba(139, 92, 246, 0.3);">
+              <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
+            <div>
+              <h2 class="card-main-title">Explainable AI (xAI) & การตรวจสอบความโปร่งใสทางวิชาการ</h2>
+              <p class="card-sub-title">การพิสูจน์ด้วย Integrated Gradients (30-step Gauss-Legendre) และ Adebayo Randomization Test</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid-2">
+          <div class="chart-card">
+            <h3 class="chart-title">สัดส่วนความสำคัญของคุณลักษณะ (Feature Attribution Shares)</h3>
+            <div class="chart-canvas-wrapper" style="display:flex; align-items:center; justify-content:center;">
+              <canvas id="chart-xai-shares"></canvas>
+            </div>
+            <!-- Quantitative Verification Stats Box -->
+            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 16px; margin-top: 6px;">
+              <div style="font-size: 0.8rem; color: #cbd5e1; display: flex; justify-content: space-between; margin-bottom: 4px;">
+                <span>• Additivity Completeness Error:</span>
+                <strong style="color: #10b981;">3.126% (≤ 5.0% Pass)</strong>
+              </div>
+              <div style="font-size: 0.8rem; color: #cbd5e1; display: flex; justify-content: space-between; margin-bottom: 4px;">
+                <span>• Adebayo Randomization Sanity:</span>
+                <strong style="color: #38bdf8;">r = -0.0028 (&lt;&lt; 0.30 Pass)</strong>
+              </div>
+              <div style="font-size: 0.8rem; color: #cbd5e1; display: flex; justify-content: space-between;">
+                <span>• Ablation Rank Correlation:</span>
+                <strong style="color: #c084fc;">ρ = 1.000 (p &lt; 0.0001)</strong>
+              </div>
+            </div>
+
+            <!-- Educational Metric Guide: xAI Transparency Interpretation -->
+            <div class="metric-guide-box" style="margin-top: 14px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 12px; padding: 16px 18px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; cursor: pointer;" onclick="toggleGuide('guide-xai-body', 'guide-xai-icon')">
+                <span style="font-weight: 700; font-size: 0.92rem; color: #c084fc; display: flex; align-items: center; gap: 8px;">
+                  <svg class="svg-icon" viewBox="0 0 24 24" style="color: #c084fc;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <span>💡 คำอธิบายความหมายของค่าตัวเลข (Metric Interpretation Guide): xAI & Sanity Checks</span>
+                </span>
+                <span id="guide-xai-icon" style="font-size: 0.76rem; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 5px;">คลิกเพื่อย่อ/ขยาย ▲</span>
+              </div>
+
+              <div id="guide-xai-body" style="display: flex; flex-direction: column; gap: 10px; font-size: 0.8rem; line-height: 1.55; color: #cbd5e1;">
+                <div>
+                  <strong style="color: #10b981;">• Additivity Completeness Error: 3.126% (ยิ่งต่ำยิ่งดี, เกณฑ์ผ่าน ≤ 5.0%)</strong>
+                  <p style="color: #94a3b8; margin: 3px 0 0 0;">
+                    ตามสัจพจน์ความสมบูรณ์ (Axiom of Completeness) ของทฤษฎี Shapley Values ใน Integrated Gradients ผลรวมของค่าน้ำหนักความสำคัญทุกแบนด์รวมกันแล้วจะต้องเท่ากับผลต่างเอาต์พุตของโมเดลพอดีเป๊ะ (Error ควรเข้าใกล้ 0%) การที่แบบจำลองทำได้ 3.126% ผ่านเกณฑ์มาตรฐานระดับสูง พิสูจน์ว่าคำอธิบาย AI ครอบคลุมครบถ้วน ไม่มีการบิดเบือนหรือข้อมูลสูญหาย
+                  </p>
+                </div>
+
+                <div>
+                  <strong style="color: #38bdf8;">• Adebayo Randomization Sanity: r = -0.0028 (ยิ่งใกล้ 0 ยิ่งดี, เกณฑ์ผ่าน &lt;&lt; 0.30)</strong>
+                  <p style="color: #94a3b8; margin: 3px 0 0 0;">
+                    การทดสอบ Sanity Check ของ Adebayo et al. (NeurIPS) เพื่อพิสูจน์ว่าคำอธิบาย xAI สะท้อนสิ่งที่โมเดลเรียนรู้จริง ไม่ใช่แค่ภาพลวงตาขอบภาพ (Edge Detection Artifact) เมื่อสุ่มทำลายค่าน้ำหนักโมเดล (Model Parameter Randomization) ค่าความสำคัญที่เคยคำนวณได้จะต้องหายไปทันที (r เข้าใกล้ 0) ค่าที่ได้ -0.0028 พิสูจน์อย่างหนักแน่นว่าโมเดลเรียนรู้จากสัญญาณเรดาร์และดาวเทียมจริง
+                  </p>
+                </div>
+
+                <div>
+                  <strong style="color: #c084fc;">• Ablation Rank Correlation: ρ = 1.000 (ยิ่งสูงยิ่งดี, เพดานสูงสุดคือ +1.0)</strong>
+                  <p style="color: #94a3b8; margin: 3px 0 0 0;">
+                    ความสอดคล้องระหว่างการจัดอันดับแบนด์สำคัญของ xAI กับการทดลองตัดแบนด์ทิ้งจริง (Feature Ablation Study) การได้ค่า ρ = 1.000 (p &lt; 0.0001) หมายถึงความสอดคล้องตรงกัน 100% อย่างสมบูรณ์แบบ แบนด์ที่ xAI ชี้ว่าสำคัญที่สุด เมื่อถูกตัดออก โมเดลจะสูญเสียความแม่นยำมากที่สุดจริงๆ
+                  </p>
+                </div>
+
+                <div>
+                  <strong style="color: #fbbf24;">• สัดส่วนคุณลักษณะ (NIR 51.8% · SWIR 26.4% · RGB 16.9% · SAR 5.0%):</strong>
+                  <p style="color: #94a3b8; margin: 3px 0 0 0;">
+                    <b>NIR (51.8%)</b> สำคัญที่สุดเพราะสะท้อนโครงสร้างเซลล์ใบปาล์ม (Mesophyll) สูงมาก, <b>SWIR (26.4%)</b> บอกความชื้นในดินและใบ, <b>Visible RGB (16.9%)</b> สีธรรมชาติ, และ <b>SAR Backscatter (5.0%)</b> แม้มีสัดส่วน 5% แต่เป็น <b>5% ที่ชี้ขาดในสภาวะวิกฤตเมฆบังทึบ</b> เพราะเป็นข้อมูลเรดาร์เดียวที่ทะลุผ่านเมฆลงมาได้
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">การตรวจสอบความสมบูรณ์และผลลบ (Scientific Checks & Negative Findings)</h3>
+            <div id="negative-findings-container" style="display: flex; flex-direction: column; gap: 12px; overflow-y: auto;">
+              <!-- Populated via /api/research/overview -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Quality Gates Audit Trail -->
+    <section class="research-section" id="sec-gates">
+      <div class="content-card">
+        <div class="card-title-row">
+          <div class="card-title-group">
+            <div class="card-title-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <h2 class="card-main-title">บันทึกการตรวจสอบคุณภาพระดับระบบ (Quality Gates Audit Trail G0–G11)</h2>
+              <p class="card-sub-title">ผ่านการตรวจรับรองครบทั้ง 11 ขั้นตอนตามระเบียบวิจัยอย่างเคร่งครัด</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="styled-table" id="quality-gates-table">
+            <thead>
+              <tr>
+                <th>Gate ID</th>
+                <th>ชื่อด่านตรวจรับรอง</th>
+                <th>วันที่ผ่าน</th>
+                <th>สถานะ</th>
+                <th>Unit Tests</th>
+                <th>รายละเอียดการตรวจสอบ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Populated dynamically via /api/research/quality-gates -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let isSingleTabMode = false;
+    let chartSarGain = null;
+    let chartMaeK = null;
+    let chartDownstreamF1 = null;
+    let chartXaiShares = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initNavigation();
+      initViewModeToggle();
+      loadResearchOverview();
+      loadBenchmarks();
+      loadDownstream();
+      loadQualityGates();
+    });
+
+    // 1. Navigation & Smooth Scrolling Logic
+    function initNavigation() {
+      const pills = document.querySelectorAll(".nav-pill");
+      const sections = document.querySelectorAll(".research-section");
+      const container = document.getElementById("main-research-container");
+
+      pills.forEach(pill => {
+        pill.addEventListener("click", (e) => {
+          e.preventDefault();
+          const targetId = pill.getAttribute("data-target");
+          const targetSec = document.getElementById(targetId);
+
+          if (isSingleTabMode) {
+            sections.forEach(s => s.classList.remove("active-tab-section"));
+            pills.forEach(p => p.classList.remove("active"));
+            pill.classList.add("active");
+            if (targetSec) {
+              targetSec.classList.add("active-tab-section");
+              window.scrollTo({ top: targetSec.offsetTop - 120, behavior: "smooth" });
+              resizeAllCharts();
+            }
+          } else {
+            pills.forEach(p => p.classList.remove("active"));
+            pill.classList.add("active");
+            if (targetSec) {
+              window.scrollTo({ top: targetSec.offsetTop - 120, behavior: "smooth" });
+            }
+          }
+        });
+      });
+
+      // ScrollSpy: Highlight active pill as user scrolls naturally
+      window.addEventListener("scroll", () => {
+        if (isSingleTabMode) return;
+        let currentSec = "";
+        sections.forEach(sec => {
+          const secTop = sec.offsetTop - 160;
+          if (window.scrollY >= secTop) {
+            currentSec = sec.getAttribute("id");
+          }
+        });
+
+        if (currentSec) {
+          pills.forEach(p => {
+            if (p.getAttribute("data-target") === currentSec) {
+              p.classList.add("active");
+            } else {
+              p.classList.remove("active");
+            }
+          });
+        }
+      });
+    }
+
+    // 2. View Mode Toggle (Full Continuous Scroll vs Tab by Tab)
+    function initViewModeToggle() {
+      const btnCont = document.getElementById("btn-view-continuous");
+      const btnTabs = document.getElementById("btn-view-tabs");
+      const container = document.getElementById("main-research-container");
+      const sections = document.querySelectorAll(".research-section");
+
+      btnCont.addEventListener("click", () => {
+        isSingleTabMode = false;
+        btnCont.classList.add("active");
+        btnTabs.classList.remove("active");
+        container.classList.remove("single-tab-mode");
+        sections.forEach(s => s.classList.remove("active-tab-section"));
+        resizeAllCharts();
+      });
+
+      btnTabs.addEventListener("click", () => {
+        isSingleTabMode = true;
+        btnTabs.classList.add("active");
+        btnCont.classList.remove("active");
+        container.classList.add("single-tab-mode");
+
+        // Activate currently selected pill's section or first section
+        const activePill = document.querySelector(".nav-pill.active") || document.querySelector(".nav-pill");
+        const targetId = activePill.getAttribute("data-target");
+        sections.forEach(s => {
+          if (s.getAttribute("id") === targetId) {
+            s.classList.add("active-tab-section");
+          } else {
+            s.classList.remove("active-tab-section");
+          }
+        });
+        resizeAllCharts();
+      });
+    }
+
+    function resizeAllCharts() {
+      setTimeout(() => {
+        if (chartSarGain) chartSarGain.resize();
+        if (chartMaeK) chartMaeK.resize();
+        if (chartDownstreamF1) chartDownstreamF1.resize();
+        if (chartXaiShares) chartXaiShares.resize();
+      }, 50);
+    }
+
+    // 3. Fetch and Render Research Overview & Hypotheses
+    async function loadResearchOverview() {
+      try {
+        const res = await fetch("/api/research/overview");
+        const data = await res.json();
+        
+        // Render Hypotheses Cards
+        const container = document.getElementById("hypotheses-container");
+        container.innerHTML = "";
+        
+        const hData = data.hypotheses || {};
+        for (const [key, item] of Object.entries(hData)) {
+          const card = document.createElement("div");
+          card.className = "h-card";
+          card.innerHTML = `
+            <div class="h-card-top">
+              <span class="h-id">${key}</span>
+              <span class="h-badge">
+                <svg class="svg-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                ${item.status}
+              </span>
+            </div>
+            <div class="h-statement">${item.hypothesis}</div>
+            <div class="h-evidence-box">
+              <strong>หลักฐานเชิงประจักษ์:</strong> ${item.evidence}
+            </div>
+          `;
+          container.appendChild(card);
+        }
+
+        // Render Negative Findings
+        const negContainer = document.getElementById("negative-findings-container");
+        negContainer.innerHTML = "";
+        (data.negative_findings || []).forEach(neg => {
+          const box = document.createElement("div");
+          box.style.background = "rgba(15, 23, 42, 0.7)";
+          box.style.border = "1px solid rgba(244, 63, 94, 0.35)";
+          box.style.borderRadius = "10px";
+          box.style.padding = "12px 16px";
+          box.innerHTML = `
+            <div style="font-size:0.88rem; font-weight:700; color:#f43f5e; margin-bottom:4px;">
+              ⚠️ ${neg.finding}
+            </div>
+            <div style="font-size:0.8rem; color:#94a3b8; line-height:1.5;">
+              ${neg.detail}
+            </div>
+          `;
+          negContainer.appendChild(box);
+        });
+
+      } catch (err) {
+        console.error("Error loading overview:", err);
+      }
+    }
+
+    // 4. Fetch and Render Benchmarks & Charts
+    async function loadBenchmarks() {
+      try {
+        const res = await fetch("/api/research/benchmarks");
+        const data = await res.json();
+
+        // Render Benchmark Table
+        const tbody = document.querySelector("#models-benchmark-table tbody");
+        tbody.innerHTML = "";
+
+        const models = data.models || [];
+        models.forEach(m => {
+          const tr = document.createElement("tr");
+          if (m.model === "M2_Fusion" && m.s1_condition === "S1_on") {
+            tr.className = "highlight-row";
+          }
+          tr.innerHTML = `
+            <td><strong>${m.model}</strong></td>
+            <td><span style="padding:2px 8px; border-radius:4px; font-size:0.75rem; background:rgba(255,255,255,0.08);">${m.s1_condition}</span></td>
+            <td style="color:${m.s1_condition === 'S1_on' ? '#10b981' : '#e2e8f0'}; font-weight:700;">${m.mae_mean.toFixed(5)} ± ${m.mae_std.toFixed(5)}</td>
+            <td>${m.rmse_mean.toFixed(5)}</td>
+            <td>${m.psnr_mean.toFixed(2)} dB</td>
+            <td>${m.ssim_mean.toFixed(4)}</td>
+            <td>${m.sam_deg_mean.toFixed(2)}°</td>
+            <td>${m.recovery_rate_mean.toFixed(2)}%</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Render Chart: SAR Gain ΔMAE
+        const kProg = data.k_progression || [];
+        const kLabels = kProg.map(p => `k = ${p.k} แบนด์`);
+        const sarGains = kProg.map(p => p.sar_gain_mean);
+        const maeOn = kProg.map(p => p.mae_s1_on);
+        const maeOff = kProg.map(p => p.mae_s1_off);
+
+        chartSarGain = new Chart(document.getElementById("chart-sar-gain"), {
+          type: "bar",
+          data: {
+            labels: kLabels,
+            datasets: [{
+              label: "ประโยชน์ของ SAR (ΔMAE = S1_off - S1_on)",
+              data: sarGains,
+              backgroundColor: ["rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.7)", "rgba(16, 185, 129, 0.9)"],
+              borderColor: ["#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#10b981"],
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: "#94a3b8" } }
+            },
+            scales: {
+              y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
+              x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
+            }
+          }
+        });
+
+        // Render Chart: MAE vs k
+        chartMaeK = new Chart(document.getElementById("chart-mae-k"), {
+          type: "line",
+          data: {
+            labels: kLabels,
+            datasets: [
+              {
+                label: "M2 (ผสานเรดาร์ S1_on)",
+                data: maeOn,
+                borderColor: "#10b981",
+                backgroundColor: "rgba(16, 185, 129, 0.15)",
+                tension: 0.3,
+                fill: true,
+                pointRadius: 4
+              },
+              {
+                label: "M2 (ตัดเรดาร์ S1_off)",
+                data: maeOff,
+                borderColor: "#38bdf8",
+                borderDash: [5, 5],
+                tension: 0.3,
+                pointRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: "#94a3b8" } }
+            },
+            scales: {
+              y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
+              x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
+            }
+          }
+        });
+
+      } catch (err) {
+        console.error("Error loading benchmarks:", err);
+      }
+    }
+
+    // 5. Fetch and Render Downstream Palm Segmentation & xAI
+    async function loadDownstream() {
+      try {
+        const res = await fetch("/api/research/downstream");
+        const data = await res.json();
+
+        const container = document.getElementById("downstream-cards-container");
+        container.innerHTML = "";
+
+        const conditions = data.conditions || [];
+        const f1Labels = [];
+        const f1Values = [];
+        const f1Colors = [];
+
+        conditions.forEach(c => {
+          f1Labels.push(c.name);
+          f1Values.push(c.f1_score);
+          f1Colors.push(c.color);
+
+          const card = document.createElement("div");
+          card.className = "cond-card" + (c.condition_key === "E_M2_Fusion" ? " highlight" : "");
+          card.innerHTML = `
+            <div class="cond-name">
+              <span style="width:10px; height:10px; border-radius:50%; background:${c.color};"></span>
+              ${c.name}
+            </div>
+            <div class="cond-f1" style="color:${c.color};">${c.f1_score.toFixed(4)}</div>
+            <div style="font-size:0.78rem; color:#94a3b8; line-height:1.4;">${c.description}</div>
+            <div class="cond-meta-row">
+              <span>95% CI: [${c.f1_ci_95[0]} - ${c.f1_ci_95[1]}]</span>
+              <span style="font-weight:700; color:#ffffff;">${c.retention_pct}% Clean</span>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        // Render Downstream F1 Chart
+        chartDownstreamF1 = new Chart(document.getElementById("chart-downstream-f1"), {
+          type: "bar",
+          data: {
+            labels: f1Labels,
+            datasets: [{
+              label: "F1-Score ในภารกิจจำแนกแปลงปาล์มน้ำมัน (Downstream ViTPalm Segmentation)",
+              data: f1Values,
+              backgroundColor: f1Colors.map(c => c + "bb"),
+              borderColor: f1Colors,
+              borderWidth: 2,
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: "#94a3b8" } }
+            },
+            scales: {
+              y: { max: 0.6, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
+              x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
+            }
+          }
+        });
+
+        // Render xAI Doughnut Chart
+        chartXaiShares = new Chart(document.getElementById("chart-xai-shares"), {
+          type: "doughnut",
+          data: {
+            labels: ["Near-Infrared (NIR 51.8%)", "Shortwave IR (SWIR 26.4%)", "Visible (RGB 16.9%)", "SAR Backscatter (5.0%)"],
+            datasets: [{
+              data: [51.8, 26.4, 16.9, 5.0],
+              backgroundColor: ["#10b981", "#38bdf8", "#f59e0b", "#8b5cf6"],
+              borderColor: "#080c15",
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "right", labels: { color: "#94a3b8", font: { size: 12 } } }
+            }
+          }
+        });
+
+      } catch (err) {
+        console.error("Error loading downstream:", err);
+      }
+    }
+
+    // 6. Fetch and Render Quality Gates
+    async function loadQualityGates() {
+      try {
+        const res = await fetch("/api/research/quality-gates");
+        const gates = await res.json();
+
+        const tbody = document.querySelector("#quality-gates-table tbody");
+        tbody.innerHTML = "";
+
+        gates.forEach(g => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong style="color:var(--accent-cyan);">${g.gate}</strong></td>
+            <td>${g.title}</td>
+            <td>${g.date}</td>
+            <td><span style="padding:3px 10px; border-radius:12px; font-size:0.75rem; background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.4); color:#34d399; font-weight:700;">✅ ${g.status}</span></td>
+            <td><span style="font-weight:700; color:#38bdf8;">${g.tests}</span></td>
+            <td style="color:#94a3b8; font-size:0.82rem;">${g.desc}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        console.error("Error loading gates:", err);
+      }
+    }
+  </script>
+</body>
+</html>

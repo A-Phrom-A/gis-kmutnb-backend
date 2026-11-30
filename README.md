@@ -1,16 +1,24 @@
-# gis-kmutnb-backend
+---
+title: PalmDSS - Multi-Modal Satellite Palm Detection & Cloud-MAE
+emoji: 🌴
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
 
-FastAPI REST API Service for Satellite Palm Detection and Cloud-MAE.
-Compatible with Local Docker, Hugging Face Spaces (Port 7860), and Cloudflare Tunnel.
+# PalmDSS: Multi-Modal Satellite Oil Palm Plantation Detection & Cloud-MAE
 
-## Local Run
-`ash
-pip install -r requirements.txt
-uvicorn backend.main:app --host 0.0.0.0 --port 8080 --reload
-`
+An interactive Web GIS Decision Support System combining Sentinel-1 SAR and Sentinel-2 Multi-Spectral satellite imagery with Vision Transformers (CrossBandViT) and Radar-Guided Cloud Masked Autoencoders (Cloud-MAE).
 
-## Docker / Hugging Face Spaces Run
-`ash
-docker build -t gis-backend .
-docker run -p 7860:7860 gis-backend
-`
+## Features
+- **Bento Grid Dashboard**: Real-time geospatial telemetry and multi-layer satellite visualization.
+- **Deck.GL & MapLibre GL**: GPU-accelerated raster processing and interactive plantation canopy mapping.
+- **Cloud-MAE Interactive Split**: Before & after cloud removal and spectral band reconstruction.
+- **REST APIs**: Full suite of endpoints for inference, zone analytics, and health indices.
+
+## System Architecture
+- **AI Core**: `gis-kmutnb-core` (Vision Transformer & Cloud-MAE)
+- **Backend**: FastAPI + Uvicorn
+- **Frontend**: MapLibre GL + Deck.GL + Bento Grid UI

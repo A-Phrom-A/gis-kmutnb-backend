@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เอกสารวิจัย & เล่มปริญญานิพนธ์ (Research Documents & PDF) — GISxKMUTNB</title>
+  <meta name="description" content="คลังเอกสารวิจัย เล่มปริญญานิพนธ์ฉบับสมบูรณ์ สไลด์นำเสนอ และบทความวิชาการอ้างอิง โครงการ GISxKMUTNB">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261015_08">
+  <style>
+    :root {
+      --bg-dark: #080c14;
+      --card-bg: rgba(14, 20, 32, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-blue: #3aafff;
+      --accent-green: #35c778;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(58, 175, 255, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 90% 85%, rgba(53, 199, 120, 0.05) 0%, transparent 45%);
+      color: #e2e8f0;
+      font-family: 'Plus Jakarta Sans', 'Sarabun', sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Viewer Layout Height */
+    .viewer-layout {
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 64px);
+      overflow: hidden;
+    }
+/* Main Container Layout */
+    .viewer-layout {
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 60px);
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Document List */
+    .doc-sidebar {
+      width: 360px;
+      min-width: 360px;
+      background: rgba(11, 16, 26, 0.85);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .sidebar-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sidebar-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px 0;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(20, 28, 44, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 8px 12px 8px 32px;
+      font-size: 0.8rem;
+      color: #fff;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .doc-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: thin;
+    }
+
+    .category-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .category-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #64748b;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .doc-card {
+      background: rgba(18, 25, 40, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .doc-card:hover {
+      background: rgba(28, 38, 60, 0.7);
+      border-color: rgba(58, 175, 255, 0.3);
+      transform: translateX(2px);
+    }
+
+    .doc-card.active {
+      background: rgba(58, 175, 255, 0.12);
+      border-color: rgba(58, 175, 255, 0.5);
+      box-shadow: 0 0 16px rgba(58, 175, 255, 0.15);
+    }
+
+    .doc-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .doc-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(58, 175, 255, 0.15);
+      color: var(--accent-blue);
+      border: 1px solid rgba(58, 175, 255, 0.25);
+    }
+
+    .doc-badge.featured {
+      background: rgba(53, 199, 120, 0.15);
+      color: var(--accent-green);
+      border-color: rgba(53, 199, 120, 0.3);
+    }
+
+    .doc-size {
+      font-size: 0.68rem;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .doc-card.active .doc-name {
+      color: #fff;
+    }
+
+    .doc-desc {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* Right Main Panel: PDF Viewer */
+    .viewer-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #0d121c;
+      position: relative;
+    }
+
+    .viewer-toolbar {
+      height: 52px;
+      min-height: 52px;
+      background: rgba(14, 20, 32, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    .viewer-doc-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .active-doc-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(58, 175, 255, 0.15);
+      color: var(--accent-blue);
+      border: 1px solid rgba(58, 175, 255, 0.3);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .active-doc-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 500px;
+    }
+
+    .active-doc-meta {
+      font-size: 0.75rem;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .viewer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-action-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-action-primary:hover {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .iframe-container {
+      flex: 1;
+      width: 100%;
+      height: calc(100% - 52px);
+      position: relative;
+      background: #111622;
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 18, 28, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(58, 175, 255, 0.2);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 900px) {
+      .doc-sidebar {
+        width: 280px;
+        min-width: 280px;
+      }
+      .active-doc-title {
+        max-width: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+    <!-- Top Navigation Header -->
+  <header class="header-bar">
+    <div class="brand-section">
+      <a href="/" style="text-decoration: none; display: flex; align-items: center; gap: 12px;">
+        <div class="brand-logo">TM</div>
+        <div>
+          <h1 class="brand-title">True Miracle GeoAI</h1>
+          <div class="brand-subtitle">GISxKMUTNB • Oil Palm Intelligence</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Mode Switcher Tabs -->
+    <nav class="mode-tabs">
+      <a href="/" class="tab-btn" id="tab-explore" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span>สำรวจและทดสอบโมเดล</span>
+      </a>
+      <a href="/cloudmae" class="tab-btn" id="tab-cloud" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span>ซ่อมแซมเมฆ (Cloud-MAE)</span>
+      </a>
+      <a href="/?mode=health" class="tab-btn" id="tab-health" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        <span>สุขภาพพืช (NDVI)</span>
+      </a>
+      <a href="/import" class="tab-btn" id="tab-upload" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>นำเข้าและจัดการแปลง (Import)</span>
+      </a>
+      <a href="/research" class="tab-btn" id="tab-research" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
+        <span>งานวิจัยและผลทดสอบ (Research)</span>
+      </a>
+      <a href="/pdf-viewer" class="tab-btn active" id="tab-pdf" style="text-decoration: none;">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>เอกสารวิจัย (PDF)</span>
+      </a>
+    </nav>
+
+    <!-- Header Actions & Status -->
+    <div class="header-actions">
+      <div class="status-badge" style="background: rgba(53, 199, 120, 0.1); border-color: rgba(53, 199, 120, 0.3);">
+        <span class="status-dot"></span>
+        <span style="color: var(--accent-green); font-weight: 600;">เล่มรายงานฉบับสมบูรณ์ (4.85 MB)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Viewer Main Split View -->
+  <main class="viewer-layout">
+    <!-- Left Sidebar: Documents Selection -->
+    <aside class="doc-sidebar">
+      <div class="sidebar-header">
+        <h3 class="sidebar-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-blue);">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>เอกสารปริญญานิพนธ์หลัก</span>
+        </h3>
+        <div style="font-size: 0.72rem; color: #94a3b8; line-height: 1.4;">
+          เล่มรายงานฉบับสมบูรณ์ครอบคลุมเนื้อหาบทที่ 1–6 พร้อมภาคผนวกและระเบียบวิธีวิจัย
+        </div>
+      </div>
+
+      <div class="doc-list" id="doc-list-container">
+        <!-- Rendered dynamically via JavaScript -->
+      </div>
+    </aside>
+
+    <!-- Right Main Panel: Native PDF Viewer -->
+    <section class="viewer-main">
+      <div class="viewer-toolbar">
+        <div class="viewer-doc-info">
+          <span id="active-badge" class="active-doc-badge">เล่มรายงานสมบูรณ์</span>
+          <span id="active-title" class="active-doc-title">Oil Palm Plantation Detection Support System</span>
+          <span id="active-size" class="active-doc-meta">• 4.96 MB</span>
+        </div>
+
+        <div class="viewer-actions">
+          <a id="btn-open-tab" href="#" target="_blank" class="btn-action" title="เปิดอ่านในแท็บใหม่ของเบราว์เซอร์">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span>เปิดแท็บใหม่ ↗</span>
+          </a>
+          <a id="btn-download" href="#" class="btn-action btn-action-primary" title="ดาวน์โหลดไฟล์ PDF เก็บไว้ในเครื่อง">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>ดาวน์โหลด PDF 📥</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="iframe-container">
+        <div id="loading-overlay" class="loading-overlay">
+          <div class="spinner"></div>
+          <span style="font-size: 0.85rem; color: #94a3b8;">กำลังโหลดไฟล์เอกสาร PDF...</span>
+        </div>
+        <iframe id="pdf-frame" class="pdf-frame" src="" onload="hideLoading()"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allDocuments = [];
+    let currentDocId = "thesis_full";
+
+    async function loadDocuments() {
+      try {
+        const res = await fetch("/api/documents/list");
+        const data = await res.json();
+        allDocuments = data.documents || [];
+        renderDocumentList();
+        
+        // Check URL params for specific doc_id
+        const params = new URLSearchParams(window.location.search);
+        const docParam = params.get("doc");
+        if (docParam && allDocuments.some(d => d.id === docParam)) {
+          selectDocument(docParam);
+        } else {
+          selectDocument("thesis_full");
+        }
+      } catch (err) {
+        console.error("Failed to load documents list:", err);
+      }
+    }
+
+    function renderDocumentList(query = "") {
+      const container = document.getElementById("doc-list-container");
+      container.innerHTML = "";
+
+      const filtered = allDocuments.filter(d => {
+        if (!query) return true;
+        const q = query.toLowerCase();
+        return d.title.toLowerCase().includes(q) || 
+               d.category.toLowerCase().includes(q) || 
+               d.subtitle.toLowerCase().includes(q) ||
+               d.badge.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="text-align: center; color: #64748b; padding: 24px 12px; font-size: 0.82rem;">ไม่พบเอกสารที่ค้นหา</div>`;
+        return;
+      }
+
+      // Group by category
+      const categories = {};
+      filtered.forEach(d => {
+        if (!categories[d.category]) categories[d.category] = [];
+        categories[d.category].push(d);
+      });
+
+      Object.entries(categories).forEach(([catName, docs]) => {
+        const group = document.createElement("div");
+        group.className = "category-group";
+
+        const title = document.createElement("div");
+        title.className = "category-title";
+        title.innerHTML = `<span>${getCategoryIcon(catName)}</span> <span>${catName}</span> (${docs.length})`;
+        group.appendChild(title);
+
+        docs.forEach(doc => {
+          const card = document.createElement("div");
+          card.className = `doc-card ${doc.id === currentDocId ? 'active' : ''}`;
+          card.onclick = () => selectDocument(doc.id);
+
+          card.innerHTML = `
+            <div class="doc-card-top">
+              <span class="doc-badge ${doc.is_featured ? 'featured' : ''}">${doc.badge}</span>
+              <span class="doc-size">${doc.size_formatted}</span>
+            </div>
+            <div class="doc-name">${doc.title}</div>
+            <div class="doc-desc">${doc.subtitle}</div>
+          `;
+          group.appendChild(card);
+        });
+
+        container.appendChild(group);
+      });
+    }
+
+    function getCategoryIcon(cat) {
+      if (cat.includes("Full Thesis")) return "🏆";
+      if (cat.includes("Presentation Slides")) return "📽️";
+      if (cat.includes("Individual Chapters")) return "📖";
+      return "🔬";
+    }
+
+    function filterDocuments() {
+      const q = document.getElementById("doc-search").value.trim();
+      renderDocumentList(q);
+    }
+
+    function selectDocument(docId) {
+      const doc = allDocuments.find(d => d.id === docId);
+      if (!doc) return;
+
+      currentDocId = docId;
+
+      // Update UI Header
+      document.getElementById("active-badge").textContent = doc.badge;
+      document.getElementById("active-title").textContent = doc.title;
+      document.getElementById("active-size").textContent = `• ${doc.size_formatted}`;
+
+      // Update Action Links
+      document.getElementById("btn-open-tab").href = doc.view_url;
+      document.getElementById("btn-download").href = doc.download_url;
+
+      // Update Iframe Source & Loading
+      showLoading();
+      const iframe = document.getElementById("pdf-frame");
+      iframe.src = doc.view_url;
+
+      // Update Active Card Highlights
+      document.querySelectorAll(".doc-card").forEach(c => c.classList.remove("active"));
+      renderDocumentList(document.getElementById("doc-search").value.trim());
+
+      // Update URL without reload
+      const url = new URL(window.location);
+      url.searchParams.set("doc", docId);
+      window.history.replaceState({}, "", url);
+    }
+
+    function showLoading() {
+      document.getElementById("loading-overlay").style.display = "flex";
+      document.getElementById("loading-overlay").style.opacity = "1";
+    }
+
+    function hideLoading() {
+      const overlay = document.getElementById("loading-overlay");
+      overlay.style.opacity = "0";
+      setTimeout(() => {
+        overlay.style.display = "none";
+      }, 250);
+    }
+
+    // Auto-init
+    window.addEventListener("DOMContentLoaded", loadDocuments);
+  </script>
+</body>
+</html>
+

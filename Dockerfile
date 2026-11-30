@@ -1,11 +1,10 @@
 # ==============================================================================
-# Dockerfile for GISxKMUTNB — Multi-Modal Satellite Palm Detection & Cloud-MAE
-# Supports both GPU (NVIDIA Container Toolkit) and CPU inference.
+# Dockerfile for Hugging Face Spaces (Port 7860) & Production Deployment
+# Multi-Modal Satellite Palm Detection & Radar-Guided Cloud-MAE DSS
 # ==============================================================================
 
 FROM python:3.11-slim
 
-# Avoid interactive prompts and ensure unbuffered output
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -13,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 WORKDIR /app
 
-# Install essential system build dependencies and runtime libraries
+# Install system runtime dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
@@ -23,42 +22,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Upgrade pip and packaging tools
+# Upgrade pip
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
-# Install PyTorch with CUDA 12.1 support (falls back to CPU gracefully if no GPU available)
-RUN pip install --no-cache-dir \
-    torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# Install PyTorch CPU (Optimized for free CPU Hugging Face Spaces)
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
-# Copy dependency specifications first for Docker layer caching
-COPY requirements.txt pyproject.toml /app/
+# Install Python requirements (installs gis-kmutnb-core directly from GitHub)
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install Python requirements and web dependencies
-RUN pip install --no-cache-dir -r requirements.txt \
-    fastapi uvicorn python-multipart pydantic
-
-# Copy project source code
-COPY lib1_fusion/ /app/lib1_fusion/
-COPY lib2_vitpalm/ /app/lib2_vitpalm/
-COPY lib3_geoai/ /app/lib3_geoai/
+# Copy backend, frontend, scripts
 COPY backend/ /app/backend/
 COPY frontend/ /app/frontend/
-COPY configs/ /app/configs/
 COPY scripts/ /app/scripts/
 
-# Install the project in editable / local package mode
-RUN pip install --no-cache-dir -e .
+# Create runtime directories with write permissions
+RUN mkdir -p /app/outputs /app/uploads /app/logs /app/checkpoints && \
+    chmod -R 777 /app
 
-# Create necessary runtime directories
-RUN mkdir -p /app/outputs /app/uploads /app/logs /app/checkpoints
-
-# Expose Web Port
 EXPOSE 7860
 EXPOSE 8080
 
-# Healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD curl -f http://localhost:8080/api/health || exit 1
+    CMD curl -f http://localhost:7860/api/health || exit 1
 
-# Launch FastAPI Web Server
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "7860"]
