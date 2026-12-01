@@ -805,19 +805,32 @@
           </select>
         </div>
 
-        <!-- Mask Pattern Selector: 1 ตารางหมากรุก (Checkerboard) 2 พื้นที่ปิด (Block Cloud) -->
+        <!-- Execution Mode Switcher: 1. ภาพดาวเทียมจริง (Satellite) 2. ทดลองจำลองหน้ากาก MAE (Simulation) -->
         <div class="control-item">
-          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">รูปแบบการเจนเมฆ:</span>
+          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">โหมดประมวลผล:</span>
           <div class="mask-pattern-toggle">
-            <!-- 1. ตารางหมากรุก -->
-            <button type="button" id="btn-pattern-checkerboard" class="btn-pattern-toggle" data-pattern="checkerboard" title="เจนเมฆเป็นตารางหมากรุก (Patch Grid Masking แบบก่อนหน้านี้)">
+            <button type="button" id="btn-mode-satellite" class="btn-pattern-toggle active" title="วิเคราะห์ภาพถ่ายดาวเทียมจริงตามธรรมชาติ (Sentinel-1 SAR + Sentinel-2 เมฆจริง)">
+              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+              <span>🛰️ ภาพดาวเทียมจริง</span>
+            </button>
+            <button type="button" id="btn-mode-simulation" class="btn-pattern-toggle" title="ทดลองจำลองหน้ากาก MAE เพื่อทดสอบสมมติฐานการบดบัง (Ablation Mask Simulation)">
+              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>
+              <span>🧪 ทดลองหน้ากาก MAE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mask Pattern Selector (Only active in Simulation Mode) -->
+        <div class="control-item" id="wrap-pattern-toggle" style="opacity: 0.45; pointer-events: none;">
+          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">รูปแบบหน้ากาก:</span>
+          <div class="mask-pattern-toggle">
+            <button type="button" id="btn-pattern-checkerboard" class="btn-pattern-toggle" data-pattern="checkerboard" title="เจนเมฆเป็นตารางหมากรุก (Patch Grid Masking)">
               <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="currentColor" style="width: 14px; height: 14px;">
                 <path fill-rule="evenodd" d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm2 0h7v7H5V5Zm9 0h5v7h-5V5Zm-9 9h7v5H5v-5Zm9 0h5v5h-5v-5Z" clip-rule="evenodd"/>
               </svg>
               <span>ตารางหมากรุก</span>
             </button>
-            <!-- 2. พื้นที่ปิด -->
-            <button type="button" id="btn-pattern-block" class="btn-pattern-toggle active" data-pattern="block" title="เจนกลุ่มก้อนเมฆพื้นที่ปิด (แบบที่ใช้อยู่)">
+            <button type="button" id="btn-pattern-block" class="btn-pattern-toggle active" data-pattern="block" title="เจนกลุ่มก้อนเมฆพื้นที่ปิด (Contiguous Mask)">
               <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;">
                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
               </svg>
@@ -826,10 +839,10 @@
           </div>
         </div>
 
-        <!-- Cloud Ratio Slider -->
-        <div class="control-item" style="flex: 1; max-width: 380px;">
+        <!-- Cloud Ratio Slider (Only active in Simulation Mode) -->
+        <div class="control-item" id="wrap-slider-cloud" style="flex: 1; max-width: 320px; opacity: 0.45; pointer-events: none;">
           <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 4px;">
-            <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">ปริมาณเมฆบังจำลอง:</span>
+            <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">สัดส่วนเมฆจำลอง:</span>
             <b id="studio-label-cloud" style="color: #3aafff; font-size: 0.85rem;">55%</b>
           </div>
           <input type="range" id="studio-slider-cloud" class="range-slider" min="10" max="80" value="55" step="5" style="width: 100%;">
@@ -852,7 +865,7 @@
             <span style="font-size: 0.7rem; background: rgba(58, 175, 255, 0.15); padding: 2px 6px; border-radius: 4px;">VV Backscatter</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-sar" alt="Sentinel-1 SAR Radar" src="">
+            <img id="view-img-sar" alt="Sentinel-1 SAR Radar" src="/api/zones/1/layer/s1">
           </div>
           <div class="image-desc-footer">
             คลื่นไมโครเวฟเจาะทะลุกลุ่มเมฆ รับรู้ทรงพุ่มปาล์ม แนวถนนแปลง และแหล่งน้ำได้สมบูรณ์
@@ -866,7 +879,7 @@
             <span style="font-size: 0.7rem; background: rgba(239, 68, 68, 0.15); padding: 2px 6px; border-radius: 4px;">RGB + NIR Lost</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-cloudy" alt="Cloudy Optical S2" src="">
+            <img id="view-img-cloudy" alt="Cloudy Optical S2" src="/api/zones/1/layer/s2_cloudy">
           </div>
           <div class="image-desc-footer">
             สภาพภาพถ่ายดาวเทียมจริงในฤดูฝน ข้อมูลพืชพรรณและสวนปาล์มถูกบดบังด้วยเมฆหนาทึบ
@@ -880,7 +893,7 @@
             <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">AI Restored ★</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-reconstructed" alt="Cloud-MAE Inpainted Image" src="">
+            <img id="view-img-reconstructed" alt="Cloud-MAE Inpainted Image" src="/api/zones/1/layer/s2_repaired">
           </div>
           <div class="image-desc-footer">
             AI นำเรดาร์มาสังเคราะห์พื้นผิว Optical คืนมาครบ 7 แบนด์ สีสันและขอบเขตแปลงแนบเนียน
@@ -894,8 +907,12 @@
             <span style="font-size: 0.7rem; background: rgba(255, 255, 255, 0.1); padding: 2px 6px; border-radius: 4px;">Benchmark Target</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-gt" alt="Ground Truth Clean Optical" src="">
+            <img id="view-img-gt" alt="Ground Truth Clean Optical" src="/api/zones/1/layer/s2_rgb">
           </div>
+          <div class="image-desc-footer">
+            ภาพถ่ายวันที่ท้องฟ้าโปร่งใช้วัดเทียบความถูกต้องระดับพิกเซลทางวิทยาศาสตร์
+          </div>
+        </div>
           <div class="image-desc-footer">
             ภาพถ่ายวันที่ท้องฟ้าโปร่งใช้วัดเทียบความถูกต้องระดับพิกเซลทางวิทยาศาสตร์
           </div>
@@ -984,10 +1001,11 @@
               <tr>
                 <th>แบนด์สเปกตรัม (Sentinel-2 Band)</th>
                 <th>ความยาวคลื่น</th>
-                <th style="color: #38bdf8;">ค่าจริง (Ground Truth)</th>
-                <th style="color: #10b981;">ค่าที่ซ่อมมา (Cloud-MAE)</th>
-                <th>ผลต่าง (&Delta; Diff)</th>
-                <th>ความแม่นยำ (Similarity)</th>
+                <th style="color: #94a3b8;">ติดเมฆ (Cloudy)</th>
+                <th style="color: #38bdf8;">ค่าจริง (GT Clear)</th>
+                <th style="color: #10b981;">ซ่อมแล้ว (Cloud-MAE)</th>
+                <th>ผลต่าง (&Delta; MAE)</th>
+                <th>ความแม่นยำ (Sim)</th>
               </tr>
             </thead>
             <tbody id="spectral-tbody">
@@ -1102,7 +1120,9 @@
         labelCloud.textContent = `${e.target.value}%`;
       });
       sliderCloud.addEventListener('change', () => {
-        executeCloudRepair();
+        if (activeExecMode === 'simulation') {
+          executeCloudRepair();
+        }
       });
 
       // Swipe Wipe Slider Input
@@ -1165,6 +1185,7 @@
 
       // Spectral Arrays: 7 bands of 256x256 uint16 [0..10000]
       let gtBandsU16 = null;
+      let cloudyBandsU16 = null;
       let restoredBandsU16 = null;
       const bandDefs = [
         { id: "B2", name: "B2 — Blue", wave: "490 nm", color: "#3b82f6" },
@@ -1176,18 +1197,23 @@
         { id: "B12", name: "B12 — SWIR 2", wave: "2190 nm", color: "#d97706" },
       ];
 
+      function decodeB64Uint16(b64Str) {
+        const raw = atob(b64Str);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        return new Uint16Array(bytes.buffer);
+      }
+
       function decodeSpectralBuffers(spectralData) {
         if (!spectralData || !spectralData.gt_b64 || !spectralData.restored_b64) return;
         try {
-          const rawGt = atob(spectralData.gt_b64);
-          const bytesGt = new Uint8Array(rawGt.length);
-          for (let i = 0; i < rawGt.length; i++) bytesGt[i] = rawGt.charCodeAt(i);
-          gtBandsU16 = new Uint16Array(bytesGt.buffer);
-
-          const rawRecon = atob(spectralData.restored_b64);
-          const bytesRecon = new Uint8Array(rawRecon.length);
-          for (let i = 0; i < rawRecon.length; i++) bytesRecon[i] = rawRecon.charCodeAt(i);
-          restoredBandsU16 = new Uint16Array(bytesRecon.buffer);
+          gtBandsU16 = decodeB64Uint16(spectralData.gt_b64);
+          if (spectralData.cloudy_b64) {
+            cloudyBandsU16 = decodeB64Uint16(spectralData.cloudy_b64);
+          } else {
+            cloudyBandsU16 = null;
+          }
+          restoredBandsU16 = decodeB64Uint16(spectralData.restored_b64);
 
           updateSpectralTable(128, 128);
         } catch (err) {
@@ -1227,76 +1253,49 @@
       function updateSpectralTable(px, py) {
         let rowsHtml = '';
         let gtB4 = 0, gtB8 = 0;
+        let cldB4 = 0, cldB8 = 0;
         let resB4 = 0, resB8 = 0;
 
         if (!gtBandsU16 || !restoredBandsU16) {
-          coordText.textContent = `Pixel (X: ${px}, Y: ${py}) • ค่าวิเคราะห์สะท้อนแสงทรงพุ่มปาล์มน้ำมัน (Benchmark Sentinel-2)`;
-          const fallbackGt = [0.082, 0.134, 0.065, 0.512, 0.538, 0.205, 0.125];
-          const fallbackRes = [0.084, 0.132, 0.066, 0.509, 0.535, 0.208, 0.127];
-          bandDefs.forEach((b, idx) => {
-            const gtVal = fallbackGt[idx];
-            const resVal = fallbackRes[idx];
-            const diff = resVal - gtVal;
-            const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.01, gtVal)) * 100);
-            if (b.id === 'B4') { gtB4 = gtVal; resB4 = resVal; }
-            if (b.id === 'B8') { gtB8 = gtVal; resB8 = resVal; }
-            const diffColor = Math.abs(diff) < 0.02 ? '#34d399' : (diff > 0 ? '#fbbf24' : '#38bdf8');
-            const sign = diff > 0 ? '+' : '';
-            rowsHtml += `
-              <tr>
-                <td><span style="color: ${b.color}; font-weight: 700;">● ${b.name}</span></td>
-                <td style="color: #94a3b8;">${b.wave}</td>
-                <td style="color: #38bdf8; font-weight: 700;">${gtVal.toFixed(4)}</td>
-                <td style="color: #10b981; font-weight: 700;">${resVal.toFixed(4)}</td>
-                <td style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</td>
-                <td><span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${sim.toFixed(1)}%</span></td>
-              </tr>
-            `;
-          });
-          const gtNdvi = (gtB8 - gtB4) / (gtB8 + gtB4);
-          const resNdvi = (resB8 - resB4) / (resB8 + resB4);
-          const ndviDiff = resNdvi - gtNdvi;
-          const ndviSign = ndviDiff > 0 ? '+' : '';
-          rowsHtml += `
-            <tr class="ndvi-row">
-              <td><span style="color: #34d399; font-weight: 800;">🌿 NDVI (Vegetation Index)</span></td>
-              <td style="color: #cbd5e1;">(B8-B4)/(B8+B4)</td>
-              <td style="color: #38bdf8; font-weight: 800; font-size: 0.88rem;">${gtNdvi.toFixed(3)}</td>
-              <td style="color: #10b981; font-weight: 800; font-size: 0.88rem;">${resNdvi.toFixed(3)}</td>
-              <td style="color: ${Math.abs(ndviDiff) < 0.03 ? '#34d399' : '#fbbf24'}; font-weight: 800;">${ndviSign}${ndviDiff.toFixed(3)}</td>
-              <td><span style="background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; padding: 2px 6px; border-radius: 4px;">ฟื้นฟูสมบูรณ์</span></td>
-            </tr>
-          `;
-          spectralTbody.innerHTML = rowsHtml;
+          coordText.textContent = `กำลังเชื่อมต่อเซิร์ฟเวอร์เพื่อดึงค่า 7 แบนด์จากไฟล์ดาวเทียมจริง (GeoTIFF Reflectance)...`;
+          spectralTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 18px; color: #94a3b8;">กำลังโหลดข้อมูลสเปกตรัม Sentinel-2 จริง...</td></tr>`;
           return;
         }
 
         const npix = 256 * 256;
-
-        rowsHtml = '';
-        gtB4 = 0; gtB8 = 0;
-        resB4 = 0; resB8 = 0;
+        let isCloudCovered = false;
 
         if (inspectMode === 'pixel') {
-          coordText.textContent = `Pixel (X: ${px}, Y: ${py}) • โหมด 1 Pixel`;
           const pIdx = py * 256 + px;
+          // Detect whether this pixel is occluded by cloud based on cloudy vs clear visible bands
+          if (cloudyBandsU16) {
+            const cldB2 = cloudyBandsU16[pIdx] / 10000.0;
+            const gtB2 = gtBandsU16[pIdx] / 10000.0;
+            isCloudCovered = (cldB2 - gtB2) > 0.12;
+          }
+          const cloudTag = isCloudCovered
+            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้กลุ่มเมฆ — ฟื้นฟูด้วย SAR]</span>`
+            : `<span style="color:#10b981; margin-left:6px;">[☀️ ท้องฟ้าโปร่ง — Optical ตรง]</span>`;
+          coordText.innerHTML = `Pixel (X: ${px}, Y: ${py}) • โหมด 1 Pixel ${cloudTag}`;
 
           bandDefs.forEach((b, idx) => {
             const gtVal = gtBandsU16[idx * npix + pIdx] / 10000.0;
+            const cldVal = cloudyBandsU16 ? (cloudyBandsU16[idx * npix + pIdx] / 10000.0) : gtVal;
             const resVal = restoredBandsU16[idx * npix + pIdx] / 10000.0;
             const diff = resVal - gtVal;
-            const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.01, gtVal)) * 100);
+            const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.05, gtVal)) * 100);
 
-            if (b.id === 'B4') { gtB4 = gtVal; resB4 = resVal; }
-            if (b.id === 'B8') { gtB8 = gtVal; resB8 = resVal; }
+            if (b.id === 'B4') { gtB4 = gtVal; cldB4 = cldVal; resB4 = resVal; }
+            if (b.id === 'B8') { gtB8 = gtVal; cldB8 = cldVal; resB8 = resVal; }
 
-            const diffColor = Math.abs(diff) < 0.02 ? '#34d399' : (diff > 0 ? '#fbbf24' : '#38bdf8');
+            const diffColor = Math.abs(diff) < 0.03 ? '#34d399' : (Math.abs(diff) < 0.06 ? '#fbbf24' : '#f87171');
             const sign = diff > 0 ? '+' : '';
 
             rowsHtml += `
               <tr>
                 <td><span style="color: ${b.color}; font-weight: 700;">● ${b.name}</span></td>
                 <td style="color: #94a3b8;">${b.wave}</td>
+                <td style="color: ${isCloudCovered ? '#f87171' : '#94a3b8'}; font-weight: 600;">${cldVal.toFixed(4)}</td>
                 <td style="color: #38bdf8; font-weight: 700;">${gtVal.toFixed(4)}</td>
                 <td style="color: #10b981; font-weight: 700;">${resVal.toFixed(4)}</td>
                 <td style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</td>
@@ -1307,37 +1306,42 @@
         } else {
           const pStartX = Math.floor(px / 16) * 16;
           const pStartY = Math.floor(py / 16) * 16;
-          coordText.textContent = `Patch [${pStartX}..${pStartX+15}, ${pStartY}..${pStartY+15}] • โหมดกลุ่ม Pixel (16×16 เฉลี่ย)`;
+          let cloudSumDiff = 0;
 
           bandDefs.forEach((b, idx) => {
-            let sumGt = 0;
-            let sumRes = 0;
-            let count = 0;
+            let sumGt = 0, sumCld = 0, sumRes = 0, count = 0;
 
             for (let dy = 0; dy < 16; dy++) {
               for (let dx = 0; dx < 16; dx++) {
                 const curIdx = (pStartY + dy) * 256 + (pStartX + dx);
                 sumGt += gtBandsU16[idx * npix + curIdx];
+                if (cloudyBandsU16) sumCld += cloudyBandsU16[idx * npix + curIdx];
                 sumRes += restoredBandsU16[idx * npix + curIdx];
                 count++;
               }
             }
 
             const gtVal = (sumGt / count) / 10000.0;
+            const cldVal = cloudyBandsU16 ? ((sumCld / count) / 10000.0) : gtVal;
             const resVal = (sumRes / count) / 10000.0;
+            if (idx === 0) cloudSumDiff = cldVal - gtVal;
+            const patchClouded = cloudSumDiff > 0.12;
+            isCloudCovered = patchClouded;
+
             const diff = resVal - gtVal;
-            const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.01, gtVal)) * 100);
+            const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.05, gtVal)) * 100);
 
-            if (b.id === 'B4') { gtB4 = gtVal; resB4 = resVal; }
-            if (b.id === 'B8') { gtB8 = gtVal; resB8 = resVal; }
+            if (b.id === 'B4') { gtB4 = gtVal; cldB4 = cldVal; resB4 = resVal; }
+            if (b.id === 'B8') { gtB8 = gtVal; cldB8 = cldVal; resB8 = resVal; }
 
-            const diffColor = Math.abs(diff) < 0.02 ? '#34d399' : (diff > 0 ? '#fbbf24' : '#38bdf8');
+            const diffColor = Math.abs(diff) < 0.03 ? '#34d399' : (Math.abs(diff) < 0.06 ? '#fbbf24' : '#f87171');
             const sign = diff > 0 ? '+' : '';
 
             rowsHtml += `
               <tr>
                 <td><span style="color: ${b.color}; font-weight: 700;">● ${b.name}</span></td>
                 <td style="color: #94a3b8;">${b.wave}</td>
+                <td style="color: ${patchClouded ? '#f87171' : '#94a3b8'}; font-weight: 600;">${cldVal.toFixed(4)}</td>
                 <td style="color: #38bdf8; font-weight: 700;">${gtVal.toFixed(4)}</td>
                 <td style="color: #10b981; font-weight: 700;">${resVal.toFixed(4)}</td>
                 <td style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</td>
@@ -1345,22 +1349,33 @@
               </tr>
             `;
           });
+
+          const cloudTag = isCloudCovered
+            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้กลุ่มเมฆ — ฟื้นฟูด้วย SAR]</span>`
+            : `<span style="color:#10b981; margin-left:6px;">[☀️ ท้องฟ้าโปร่ง — Optical ตรง]</span>`;
+          coordText.innerHTML = `Patch [${pStartX}..${pStartX+15}, ${pStartY}..${pStartY+15}] • โหมดกลุ่ม Pixel (16×16) ${cloudTag}`;
         }
 
         // Calculate NDVI
         const gtNdvi = (gtB8 + gtB4 > 0.001) ? (gtB8 - gtB4) / (gtB8 + gtB4) : 0;
+        const cldNdvi = (cldB8 + cldB4 > 0.001) ? (cldB8 - cldB4) / (cldB8 + cldB4) : 0;
         const resNdvi = (resB8 + resB4 > 0.001) ? (resB8 - resB4) / (resB8 + resB4) : 0;
         const ndviDiff = resNdvi - gtNdvi;
         const ndviSign = ndviDiff > 0 ? '+' : '';
+
+        const statusLabel = isCloudCovered
+          ? (Math.abs(ndviDiff) < 0.08 ? 'ฟื้นฟูด้วยเรดาร์ (SAR)' : 'คลาดเคลื่อนเชิงโครงสร้าง')
+          : 'ตรวจวัดจริง (Clear)';
 
         rowsHtml += `
           <tr class="ndvi-row">
             <td><span style="color: #34d399; font-weight: 800;">🌿 NDVI (Vegetation Index)</span></td>
             <td style="color: #cbd5e1;">(B8-B4)/(B8+B4)</td>
+            <td style="color: ${isCloudCovered ? '#f87171' : '#94a3b8'}; font-weight: 700;">${cldNdvi.toFixed(3)}</td>
             <td style="color: #38bdf8; font-weight: 800; font-size: 0.88rem;">${gtNdvi.toFixed(3)}</td>
             <td style="color: #10b981; font-weight: 800; font-size: 0.88rem;">${resNdvi.toFixed(3)}</td>
-            <td style="color: ${Math.abs(ndviDiff) < 0.03 ? '#34d399' : '#fbbf24'}; font-weight: 800;">${ndviSign}${ndviDiff.toFixed(3)}</td>
-            <td><span style="background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; padding: 2px 6px; border-radius: 4px;">ฟื้นฟูสมบูรณ์</span></td>
+            <td style="color: ${Math.abs(ndviDiff) < 0.05 ? '#34d399' : '#fbbf24'}; font-weight: 800;">${ndviSign}${ndviDiff.toFixed(3)}</td>
+            <td><span style="background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; padding: 2px 6px; border-radius: 4px;">${statusLabel}</span></td>
           </tr>
         `;
 
@@ -1419,6 +1434,50 @@
         });
       }
 
+      // Execution Mode Selection: 'satellite' (ภาพดาวเทียมจริง) vs 'simulation' (ทดลองหน้ากาก MAE)
+      let activeExecMode = 'satellite';
+      const btnModeSatellite = document.getElementById('btn-mode-satellite');
+      const btnModeSimulation = document.getElementById('btn-mode-simulation');
+      const wrapPatternToggle = document.getElementById('wrap-pattern-toggle');
+      const wrapSliderCloud = document.getElementById('wrap-slider-cloud');
+
+      function updateExecModeUI() {
+        const isSim = activeExecMode === 'simulation';
+        if (wrapPatternToggle) {
+          wrapPatternToggle.style.opacity = isSim ? '1' : '0.45';
+          wrapPatternToggle.style.pointerEvents = isSim ? 'auto' : 'none';
+        }
+        if (wrapSliderCloud) {
+          wrapSliderCloud.style.opacity = isSim ? '1' : '0.45';
+          wrapSliderCloud.style.pointerEvents = isSim ? 'auto' : 'none';
+        }
+        if (swipeBadgeLeft && wipeMode === 'cloudy') {
+          swipeBadgeLeft.textContent = isSim
+            ? '🧪 หน้ากากจำลอง MAE (Masked Optical)'
+            : '☁️ ภาพถ่ายเมฆจริงจากดาวเทียม (Real Satellite Cloud)';
+        }
+      }
+
+      if (btnModeSatellite && btnModeSimulation) {
+        btnModeSatellite.addEventListener('click', () => {
+          if (activeExecMode === 'satellite') return;
+          activeExecMode = 'satellite';
+          btnModeSatellite.classList.add('active');
+          btnModeSimulation.classList.remove('active');
+          updateExecModeUI();
+          executeCloudRepair();
+        });
+
+        btnModeSimulation.addEventListener('click', () => {
+          if (activeExecMode === 'simulation') return;
+          activeExecMode = 'simulation';
+          btnModeSimulation.classList.add('active');
+          btnModeSatellite.classList.remove('active');
+          updateExecModeUI();
+          executeCloudRepair();
+        });
+      }
+
       // Mask Pattern Selection: 'block' (พื้นที่ปิด) vs 'checkerboard' (ตารางหมากรุก)
       let activeMaskPattern = 'block';
       const btnCheckerboard = document.getElementById('btn-pattern-checkerboard');
@@ -1430,7 +1489,7 @@
           activeMaskPattern = 'checkerboard';
           btnCheckerboard.classList.add('active');
           btnBlock.classList.remove('active');
-          executeCloudRepair();
+          if (activeExecMode === 'simulation') executeCloudRepair();
         });
 
         btnBlock.addEventListener('click', () => {
@@ -1438,7 +1497,7 @@
           activeMaskPattern = 'block';
           btnBlock.classList.add('active');
           btnCheckerboard.classList.remove('active');
-          executeCloudRepair();
+          if (activeExecMode === 'simulation') executeCloudRepair();
         });
       }
 
@@ -1469,6 +1528,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               zone_id: zoneId,
+              mode: activeExecMode,
               cloud_ratio: cloudRatio,
               offset_x: 600,
               offset_y: 600,

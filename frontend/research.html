@@ -1114,15 +1114,22 @@
           if (m.model === "M2_Fusion" && m.s1_condition === "S1_on") {
             tr.className = "highlight-row";
           }
+          const maeMean = Number(m.mae_mean || 0).toFixed(5);
+          const maeStd = Number(m.mae_std || 0).toFixed(5);
+          const rmseMean = Number(m.rmse_mean || 0).toFixed(5);
+          const psnrMean = Number(m.psnr_mean || 0).toFixed(2);
+          const ssimMean = Number(m.ssim_mean || 0).toFixed(4);
+          const samMean = Number(m.sam_deg_mean || 0).toFixed(2);
+          const recMean = Number(m.recovery_rate_mean || 0).toFixed(2);
           tr.innerHTML = `
             <td><strong>${m.model}</strong></td>
             <td><span style="padding:2px 8px; border-radius:4px; font-size:0.75rem; background:rgba(255,255,255,0.08);">${m.s1_condition}</span></td>
-            <td style="color:${m.s1_condition === 'S1_on' ? '#10b981' : '#e2e8f0'}; font-weight:700;">${m.mae_mean.toFixed(5)} ± ${m.mae_std.toFixed(5)}</td>
-            <td>${m.rmse_mean.toFixed(5)}</td>
-            <td>${m.psnr_mean.toFixed(2)} dB</td>
-            <td>${m.ssim_mean.toFixed(4)}</td>
-            <td>${m.sam_deg_mean.toFixed(2)}°</td>
-            <td>${m.recovery_rate_mean.toFixed(2)}%</td>
+            <td style="color:${m.s1_condition === 'S1_on' ? '#10b981' : '#e2e8f0'}; font-weight:700;">${maeMean} ± ${maeStd}</td>
+            <td>${rmseMean}</td>
+            <td>${psnrMean} dB</td>
+            <td>${ssimMean}</td>
+            <td>${samMean}°</td>
+            <td>${recMean}%</td>
           `;
           tbody.appendChild(tr);
         });
@@ -1130,7 +1137,7 @@
         // Render Chart: SAR Gain ΔMAE
         const kProg = data.k_progression || [];
         const kLabels = kProg.map(p => `k = ${p.k} แบนด์`);
-        const sarGains = kProg.map(p => p.sar_gain_mean);
+        const sarGains = kProg.map(p => p.sar_gain_mean || 0);
         const maeOn = kProg.map(p => p.mae_s1_on);
         const maeOff = kProg.map(p => p.mae_s1_off);
 
@@ -1141,8 +1148,8 @@
             datasets: [{
               label: "ประโยชน์ของ SAR (ΔMAE = S1_off - S1_on)",
               data: sarGains,
-              backgroundColor: ["rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.7)", "rgba(16, 185, 129, 0.9)"],
-              borderColor: ["#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#10b981"],
+              backgroundColor: ["rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.6)", "rgba(56, 189, 248, 0.7)", "rgba(16, 185, 129, 0.9)", "rgba(148, 163, 184, 0.3)"],
+              borderColor: ["#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#38bdf8", "#10b981", "#94a3b8"],
               borderWidth: 1.5,
               borderRadius: 6
             }]
@@ -1151,10 +1158,26 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { labels: { color: "#94a3b8" } }
+              legend: { labels: { color: "#94a3b8" } },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const p = kProg[ctx.dataIndex] || {};
+                    return ` ΔMAE: +${ctx.parsed.y.toFixed(5)} (+${(p.relative_improvement_pct || 0).toFixed(2)}% error reduction)`;
+                  }
+                }
+              }
             },
             scales: {
-              y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 0.0035,
+                grid: { color: "rgba(255,255,255,0.06)" },
+                ticks: {
+                  color: "#94a3b8",
+                  callback: function(v) { return "+" + Number(v).toFixed(4); }
+                }
+              },
               x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
             }
           }
@@ -1173,7 +1196,7 @@
                 backgroundColor: "rgba(16, 185, 129, 0.15)",
                 tension: 0.3,
                 fill: true,
-                pointRadius: 4
+                pointRadius: 5
               },
               {
                 label: "M2 (ตัดเรดาร์ S1_off)",
@@ -1181,7 +1204,7 @@
                 borderColor: "#38bdf8",
                 borderDash: [5, 5],
                 tension: 0.3,
-                pointRadius: 4
+                pointRadius: 5
               }
             ]
           },
@@ -1192,7 +1215,12 @@
               legend: { labels: { color: "#94a3b8" } }
             },
             scales: {
-              y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
+              y: {
+                min: 0.040,
+                suggestedMax: 0.075,
+                grid: { color: "rgba(255,255,255,0.06)" },
+                ticks: { color: "#94a3b8" }
+              },
               x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
             }
           }
