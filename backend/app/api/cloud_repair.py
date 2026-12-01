@@ -10,6 +10,7 @@ are computed directly from the PyTorch model forward pass.
 
 import base64
 import io
+import os
 import threading
 import time
 import urllib.request
@@ -100,7 +101,12 @@ def _get_cloud_mae_model() -> Tuple[CloudMAEModel, torch.device, int]:
         if _CACHED_MODEL is not None:
             return _CACHED_MODEL, _MODEL_DEVICE, _MODEL_EPOCH
 
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        # Avoid ZeroGPU CUDA initialization trap outside Gradio @spaces.GPU worker threads
+        is_hf_space = bool(os.environ.get("SPACE_ID") or os.environ.get("SPACES_ZERO_GPU"))
+        if is_hf_space:
+            device = torch.device("cpu")
+        else:
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         ckpt_path = _download_asset("cloud_mae_best.pth", CKPT_LOCAL_PATH)
 
         model = CloudMAEModel(
