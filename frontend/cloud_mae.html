@@ -925,6 +925,10 @@
             <svg class="svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
             <span>🎯 เปรียบเทียบภาพจริงไร้เมฆ (GT) vs ภาพฟื้นฟู</span>
           </button>
+          <button type="button" class="wipe-mode-btn active" id="btn-toggle-mask-outline" title="แสดง/ซ่อนเส้นกรอบเขตเมฆเพื่อให้เห็นชัดเจนว่าส่วนใดถูกเมฆบังและส่วนใดคือพื้นที่โปร่ง">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"/></svg>
+            <span>🟨 กรอบเขตเมฆ (Mask)</span>
+          </button>
         </div>
       </div>
 
@@ -935,6 +939,9 @@
 
         <!-- Mode Toast Notification -->
         <div id="swipe-mode-toast" class="swipe-mode-toast">🎯 โหมด 1 Pixel (คลิกขวาเพื่อสลับเป็นกลุ่ม Pixel)</div>
+
+        <!-- Cloud Mask Boundary Overlay Canvas -->
+        <canvas id="swipe-mask-overlay" width="256" height="256" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; opacity: 0.85;"></canvas>
 
         <!-- Reticle Overlay Box -->
         <div id="swipe-reticle" class="swipe-reticle pixel-mode"></div>
@@ -1192,6 +1199,67 @@
         return new Uint16Array(decodeB64Bytes(b64Str).buffer);
       }
 
+      const maskOverlayCanvas = document.getElementById('swipe-mask-overlay');
+      const btnToggleMaskOutline = document.getElementById('btn-toggle-mask-outline');
+      let showMaskOutline = true;
+
+      if (btnToggleMaskOutline && maskOverlayCanvas) {
+        btnToggleMaskOutline.addEventListener('click', () => {
+          showMaskOutline = !showMaskOutline;
+          btnToggleMaskOutline.classList.toggle('active', showMaskOutline);
+          maskOverlayCanvas.style.display = showMaskOutline ? 'block' : 'none';
+        });
+      }
+
+      function drawMaskOverlay() {
+        if (!maskOverlayCanvas || !cloudMaskU8) return;
+        const ctx = maskOverlayCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 256, 256);
+        const imgData = ctx.createImageData(256, 256);
+        const d = imgData.data;
+
+        for (let y = 0; y < 256; y++) {
+          for (let x = 0; x < 256; x++) {
+            const idx = y * 256 + x;
+            if (cloudMaskU8[idx] > 0) {
+              const isEdge = (
+                x === 0 || x === 255 || y === 0 || y === 255 ||
+                cloudMaskU8[y * 256 + (x - 1)] === 0 ||
+                cloudMaskU8[y * 256 + (x + 1)] === 0 ||
+                cloudMaskU8[(y - 1) * 256 + x] === 0 ||
+                cloudMaskU8[(y + 1) * 256 + x] === 0
+              );
+              const p4 = idx * 4;
+              if (isEdge) {
+                d[p4] = 245; d[p4 + 1] = 158; d[p4 + 2] = 11; d[p4 + 3] = 220; // Amber border
+              } else {
+                d[p4] = 245; d[p4 + 1] = 158; d[p4 + 2] = 11; d[p4 + 3] = 18;  // Subtle tint
+              }
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      function findInitialCloudPixel() {
+        if (!cloudMaskU8) return { x: 128, y: 128 };
+        // Search outward from center (128, 128) for an occluded pixel inside cloud mask
+        let bestX = 128, bestY = 128, bestDist = 999999;
+        for (let y = 8; y < 248; y += 4) {
+          for (let x = 8; x < 248; x += 4) {
+            if (cloudMaskU8[y * 256 + x] > 0) {
+              const dist = (x - 128) * (x - 128) + (y - 128) * (y - 128);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestX = x;
+                bestY = y;
+              }
+            }
+          }
+        }
+        return { x: bestX, y: bestY };
+      }
+
       function decodeSpectralBuffers(spectralData) {
         if (!spectralData || !spectralData.gt_b64 || !spectralData.restored_b64) return;
         try {
@@ -1205,7 +1273,9 @@
             bandDefs[3].wave = `${spectralData.band4_wave || 865} nm`;
           }
 
-          updateSpectralTable(128, 128);
+          drawMaskOverlay();
+          const initPt = findInitialCloudPixel();
+          updateSpectralTable(initPt.x, initPt.y);
         } catch (err) {
           console.error("Failed to decode spectral buffers:", err);
         }
@@ -1264,7 +1334,7 @@
           }
           const cloudTag = isCloudCovered
             ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้เมฆ — ผลทำนาย Cloud-MAE PyTorch สด]</span>`
-            : `<span style="color:#10b981; margin-left:6px;">[☀️ นอกแนวเมฆ — ค่า Optical จริง 100%]</span>`;
+            : `<span style="color:#38bdf8; margin-left:6px;">[☀️ นอกกรอบเมฆ — ระบบคงค่า Optical เดิมไว้ (ชี้ในกรอบสีเหลืองเพื่อดูค่าซ่อม)]</span>`;
           coordText.innerHTML = `Pixel (X: ${px}, Y: ${py}) • โหมด 1 Pixel ${cloudTag}`;
 
           bandDefs.forEach((b, idx) => {
@@ -1279,6 +1349,12 @@
 
             const diffColor = Math.abs(diff) < 0.03 ? '#34d399' : (Math.abs(diff) < 0.06 ? '#fbbf24' : '#f87171');
             const sign = diff > 0 ? '+' : '';
+            const diffHtml = isCloudCovered
+              ? `<span style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</span>`
+              : `<span style="color: #64748b;">— (ไม่บังเมฆ)</span>`;
+            const simHtml = isCloudCovered
+              ? `<span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${sim.toFixed(1)}%</span>`
+              : `<span style="background: rgba(56,189,248,0.1); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size:0.75rem;">คงค่าเดิม</span>`;
 
             rowsHtml += `
               <tr>
@@ -1287,8 +1363,8 @@
                 <td style="color: ${isCloudCovered ? '#f87171' : '#94a3b8'}; font-weight: 600;">${cldVal.toFixed(4)}</td>
                 <td style="color: #38bdf8; font-weight: 700;">${gtVal.toFixed(4)}</td>
                 <td style="color: #10b981; font-weight: 700;">${resVal.toFixed(4)}</td>
-                <td style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</td>
-                <td><span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${sim.toFixed(1)}%</span></td>
+                <td>${diffHtml}</td>
+                <td>${simHtml}</td>
               </tr>
             `;
           });
@@ -1332,6 +1408,12 @@
 
             const diffColor = Math.abs(diff) < 0.03 ? '#34d399' : (Math.abs(diff) < 0.06 ? '#fbbf24' : '#f87171');
             const sign = diff > 0 ? '+' : '';
+            const diffHtml = patchClouded
+              ? `<span style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</span>`
+              : `<span style="color: #64748b;">— (ไม่บังเมฆ)</span>`;
+            const simHtml = patchClouded
+              ? `<span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${sim.toFixed(1)}%</span>`
+              : `<span style="background: rgba(56,189,248,0.1); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size:0.75rem;">คงค่าเดิม</span>`;
 
             rowsHtml += `
               <tr>
@@ -1340,15 +1422,15 @@
                 <td style="color: ${patchClouded ? '#f87171' : '#94a3b8'}; font-weight: 600;">${cldVal.toFixed(4)}</td>
                 <td style="color: #38bdf8; font-weight: 700;">${gtVal.toFixed(4)}</td>
                 <td style="color: #10b981; font-weight: 700;">${resVal.toFixed(4)}</td>
-                <td style="color: ${diffColor}; font-weight: 600;">${sign}${diff.toFixed(4)}</td>
-                <td><span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${sim.toFixed(1)}%</span></td>
+                <td>${diffHtml}</td>
+                <td>${simHtml}</td>
               </tr>
             `;
           });
 
           const cloudTag = isCloudCovered
             ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้เมฆ ${cloudRatioPatch.toFixed(0)}% — ผลทำนาย Cloud-MAE PyTorch สด]</span>`
-            : `<span style="color:#10b981; margin-left:6px;">[☀️ นอกแนวเมฆ — ค่า Optical จริง 100%]</span>`;
+            : `<span style="color:#38bdf8; margin-left:6px;">[☀️ นอกกรอบเมฆ — ระบบคงค่า Optical เดิมไว้ (ชี้ในกรอบสีเหลืองเพื่อดูค่าซ่อม)]</span>`;
           coordText.innerHTML = `Patch [${pStartX}..${pStartX+15}, ${pStartY}..${pStartY+15}] • โหมดกลุ่ม Pixel (16×16) ${cloudTag}`;
         }
 
@@ -1370,7 +1452,7 @@
             <td style="color: ${isCloudCovered ? '#f87171' : '#94a3b8'}; font-weight: 700;">${cldNdvi.toFixed(3)}</td>
             <td style="color: #38bdf8; font-weight: 800; font-size: 0.88rem;">${gtNdvi.toFixed(3)}</td>
             <td style="color: #10b981; font-weight: 800; font-size: 0.88rem;">${resNdvi.toFixed(3)}</td>
-            <td style="color: ${Math.abs(ndviDiff) < 0.05 ? '#34d399' : '#fbbf24'}; font-weight: 800;">${ndviSign}${ndviDiff.toFixed(3)}</td>
+            <td style="color: ${isCloudCovered ? (Math.abs(ndviDiff) < 0.05 ? '#34d399' : '#fbbf24') : '#64748b'}; font-weight: 800;">${isCloudCovered ? (ndviSign + ndviDiff.toFixed(3)) : '—'}</td>
             <td><span style="background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; padding: 2px 6px; border-radius: 4px;">${statusLabel}</span></td>
           </tr>
         `;
