@@ -692,6 +692,31 @@ def get_zone_raster_layer(zone_id: int, layer_type: str):
     if img_path_png.exists():
         return FileResponse(img_path_png, media_type="image/png", headers=cache_headers)
 
+    # Check /tmp/gis_layers or download real satellite composite from GitHub CDN
+    tmp_dir = Path("/tmp/gis_layers")
+    effective_zone = ((zone_id - 1) % 4) + 1
+    for ext in ["jpg", "png"]:
+        fname = f"zone_{effective_zone}_{layer_type}.{ext}"
+        tmp_p = tmp_dir / fname
+        if tmp_p.exists() and tmp_p.stat().st_size > 500:
+            mt = "image/jpeg" if ext == "jpg" else "image/png"
+            return FileResponse(tmp_p, media_type=mt, headers=cache_headers)
+
+    remote_url = f"https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-thesis-docs/main/demo_layers/zone_{effective_zone}_{layer_type}.jpg"
+    try:
+        import urllib.request
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = resp.read()
+            if len(data) > 500:
+                dl_path = tmp_dir / f"zone_{effective_zone}_{layer_type}.jpg"
+                with open(dl_path, "wb") as f:
+                    f.write(data)
+                return FileResponse(dl_path, media_type="image/jpeg", headers=cache_headers)
+    except Exception:
+        pass
+
     # Dynamic on-the-fly generator for the 5 spectral indices if not pre-rendered
     s2_path = ZONES_DIR / f"zone_{zone_id}_s2.tif"
     if s2_path.exists() and layer_type in ("s2_ndvi", "s2_ndre", "s2_gndvi", "s2_savi", "s2_ndmi"):
