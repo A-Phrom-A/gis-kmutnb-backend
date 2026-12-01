@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/css/style.css?v=20261019_02">
+  <link rel="stylesheet" href="/css/style.css?v=20261201">
   
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -927,6 +927,60 @@
     </section>
 
   </main>
+
+  <!-- Site Contact & Research Attribution Footer -->
+  <footer class="site-footer" id="site-contact-footer">
+    <div class="site-footer-inner">
+      <div>
+        <h3 class="footer-col-title">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,#0ea5e9,#10b981);color:#fff;font-size:0.75rem;font-weight:800;">TM</span>
+          <span>True Miracle GeoAI • GISxKMUTNB</span>
+        </h3>
+        <p class="footer-desc">
+          ระบบสนับสนุนการตรวจจับพื้นที่ปลูกปาล์มน้ำมันด้วยข้อมูลดาวเทียมแบบพหุเซนเซอร์ (Sentinel-1 SAR + Sentinel-2 Optical) และเทคนิคการเรียนรู้เชิงลึก (CrossBandViT &amp; Radar-Guided Cloud-MAE)
+        </p>
+        <p class="footer-desc" style="color:#64748b; margin-bottom:0;">
+          โครงงานปริญญานิพนธ์สหกิจศึกษา • ภาควิชาวิศวกรรมเครื่องมือและการวัด คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ (KMUTNB) ร่วมกับ หน่วยปฏิบัติการวิจัยภูมิสารสนเทศ (GIS Research Unit)
+        </p>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title">🔗 เมนูระบบและเอกสารวิจัย</h3>
+        <ul class="footer-links-list">
+          <li><a href="/" class="footer-link">🗺️ สำรวจและทดสอบโมเดล (Map Explorer)</a></li>
+          <li><a href="/cloudmae" class="footer-link">☁️ ซ่อมแซมเมฆ (Cloud-MAE Live Lab)</a></li>
+          <li><a href="/research" class="footer-link">📊 งานวิจัยและผลทดสอบ (Benchmarks)</a></li>
+          <li><a href="/pdf-viewer" class="footer-link">📑 เอกสารปริญญานิพนธ์ฉบับสมบูรณ์ (PDF)</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title">📬 ช่องทางการติดต่อ (Contact)</h3>
+        <div class="footer-contact-card">
+          <div class="footer-contact-row">
+            <span style="color:#94a3b8; font-size:0.78rem;">ผู้พัฒนาและวิจัย:</span>
+            <strong style="color:#f8fafc; font-size:0.84rem;">Kittisak Tantratorn (A-Phrom-A)</strong>
+          </div>
+          <div class="footer-contact-row">
+            <a href="mailto:lucksus321@gmail.com" class="footer-link" style="color:#38bdf8; font-weight:600;">
+              ✉️ lucksus321@gmail.com
+            </a>
+            <button type="button" class="footer-copy-btn" onclick="navigator.clipboard && navigator.clipboard.writeText('lucksus321@gmail.com').then(() => { const b=this; b.textContent='✓ คัดลอกแล้ว'; setTimeout(()=>b.textContent='คัดลอกอีเมล', 1800); });">คัดลอกอีเมล</button>
+          </div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
+            <a href="https://github.com/A-Phrom-A" target="_blank" rel="noopener" class="footer-link">💻 GitHub (A-Phrom-A)</a>
+            <a href="https://huggingface.co/spaces/A-Phorm-A/oilpalm-dss-kmutnb" target="_blank" rel="noopener" class="footer-link">🤗 Hugging Face Space</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="site-footer-bottom">
+      <span>© 2026 True Miracle GeoAI (GISxKMUTNB) • Cooperative Education Research Platform</span>
+      <span>Built with Sentinel-1 SAR, Sentinel-2 L2A &amp; CrossBandViT / Cloud-MAE</span>
+    </div>
+  </footer>
+
 
   <script>
     let isSingleTabMode = false;

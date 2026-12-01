@@ -249,8 +249,8 @@ body {
    ========================================================================== */
 .app-container {
   flex: 1;
+  min-height: 0;
   display: flex;
-  height: calc(100vh - 64px);
   position: relative;
   overflow: hidden;
 }
@@ -721,5 +721,157 @@ body {
   }
   .map-viewport {
     height: 50vh;
+  }
+}
+
+/* ==========================================================================
+   Site Contact Footer (Full & Compact)
+   ========================================================================== */
+.site-footer {
+  margin-top: auto;
+  background: rgba(9, 13, 22, 0.96);
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  color: #94a3b8;
+  padding: 36px 28px 22px 28px;
+  font-size: 0.84rem;
+  backdrop-filter: blur(12px);
+}
+
+.site-footer-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.3fr;
+  gap: 32px;
+}
+
+.footer-col-title {
+  color: #f8fafc;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin: 0 0 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-desc {
+  line-height: 1.65;
+  color: #94a3b8;
+  margin: 0 0 10px 0;
+  font-size: 0.8rem;
+}
+
+.footer-links-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-link {
+  color: #cbd5e1;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.footer-link:hover {
+  color: #38bdf8;
+  transform: translateX(3px);
+}
+
+.footer-contact-card {
+  background: rgba(18, 26, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.footer-copy-btn {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.footer-copy-btn:hover {
+  background: rgba(56, 189, 248, 0.28);
+  color: #ffffff;
+}
+
+.site-footer-bottom {
+  max-width: 1380px;
+  margin: 24px auto 0 auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* Compact Footer Bar (For Full-Viewport Map & PDF Views) */
+.site-footer-compact {
+  flex-shrink: 0;
+  background: rgba(9, 13, 22, 0.96);
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  padding: 7px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  z-index: 30;
+}
+
+.site-footer-compact a {
+  color: #cbd5e1;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s ease;
+}
+
+.site-footer-compact a:hover {
+  color: #38bdf8;
+}
+
+.compact-sep {
+  color: #475569;
+  margin: 0 4px;
+}
+
+@media (max-width: 960px) {
+  .site-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 22px;
   }
 }
