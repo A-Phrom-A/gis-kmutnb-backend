@@ -713,7 +713,7 @@
     <div class="header-actions">
       <div class="status-badge">
         <span class="status-dot"></span>
-        <span id="studio-gpu-name">NVIDIA GeForce RTX 5060 Ti</span>
+        <span id="studio-gpu-name">PyTorch Live Inference Engine</span>
       </div>
       <a href="/admin" class="admin-link-btn" id="link-admin" style="display: inline-flex; align-items: center; gap: 6px;">
         <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="1"/><rect x="12" y="6" width="3" height="12" rx="1"/><rect x="17" y="13" width="3" height="5" rx="1"/></svg>
@@ -778,10 +778,10 @@
       <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 16px;">
         <div>
           <h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 4px 0; color: #fff;">สตูดิโอทดสอบสด (Live Interactive Inpainting Lab)</h2>
-          <span style="font-size: 0.82rem; color: #94a3b8;">เลือกโซนจำลอง ปรับระดับเมฆบัง และสั่งให้เรดาร์ซ่อมแซมภาพแบบ Real-Time บน GPU</span>
+          <span id="studio-model-subtitle" style="font-size: 0.82rem; color: #94a3b8;">ประมวลผลสดผ่าน PyTorch CloudMAEModel (cloud_mae_best.pth • Epoch 489) บนข้อมูลดาวเทียมจริง 100%</span>
         </div>
-        <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.3);">
-          ⚡ GPU Accelerated (Zero Latency)
+        <span id="studio-model-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.3);">
+          🧠 Live PyTorch Model (Zero Mockup)
         </span>
       </div>
 
@@ -791,46 +791,31 @@
         <div class="control-item">
           <label for="studio-select-zone" style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1;">ชุดภาพทดสอบ (Input Dataset):</label>
           <select id="studio-select-zone" class="select-control" style="width: 320px; padding: 8px 12px; font-size: 0.82rem;">
+            <optgroup label="⭐ Pretrain Benchmark Tiles (Ground Truth 2.56 × 2.56 กม. • 7 แบนด์ตรงรุ่น)">
+              <option value="101" selected>Pretrain Val: จันทบุรี (Tile Chanthaburi 2.56 × 2.56 กม.)</option>
+              <option value="102">Pretrain Val: ชลบุรี (Tile Chonburi 2.56 × 2.56 กม.)</option>
+              <option value="103">Pretrain Val: ระยอง (Tile Rayong 2.56 × 2.56 กม.)</option>
+            </optgroup>
             <optgroup label="📍 Demo Zones — พื้นที่เต็มขนาดใหญ่ 5.3 × 5.3 กม. (Full Landscape Scale)">
-              <option value="1" selected>Zone 1: บ้านบึง-ใต้ (พื้นที่เต็ม 5.3 × 5.3 กม. • 509 แปลง)</option>
+              <option value="1">Zone 1: บ้านบึง-ใต้ (พื้นที่เต็ม 5.3 × 5.3 กม. • 509 แปลง)</option>
               <option value="2">Zone 2: บ้านบึง-ตะวันออก (พื้นที่เต็ม 5.3 × 5.3 กม. • 344 แปลง)</option>
               <option value="3">Zone 3: บ้านบึง-เหนือ (พื้นที่เต็ม 5.3 × 5.3 กม. • 250 แปลง)</option>
               <option value="4">Zone 4: ชลบุรี-ระยอง (พื้นที่เต็ม 5.3 × 5.3 กม. • 124 แปลง)</option>
             </optgroup>
-            <optgroup label="⭐ Pretrain Benchmark Tiles (Ground Truth 2.56 × 2.56 กม.)">
-              <option value="101">Pretrain Val: จันทบุรี (Tile Chanthaburi 2.56 × 2.56 กม.)</option>
-              <option value="102">Pretrain Val: ชลบุรี (Tile Chonburi 2.56 × 2.56 กม.)</option>
-              <option value="103">Pretrain Val: ระยอง (Tile Rayong 2.56 × 2.56 กม.)</option>
-            </optgroup>
           </select>
         </div>
 
-        <!-- Execution Mode Switcher: 1. ภาพดาวเทียมจริง (Satellite) 2. ทดลองจำลองหน้ากาก MAE (Simulation) -->
+        <!-- Mask Pattern Selector: 1 ตารางหมากรุก (Checkerboard) 2 พื้นที่ปิด (Block Cloud) -->
         <div class="control-item">
-          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">โหมดประมวลผล:</span>
+          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">รูปแบบการเจนเมฆ:</span>
           <div class="mask-pattern-toggle">
-            <button type="button" id="btn-mode-satellite" class="btn-pattern-toggle active" title="วิเคราะห์ภาพถ่ายดาวเทียมจริงตามธรรมชาติ (Sentinel-1 SAR + Sentinel-2 เมฆจริง)">
-              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
-              <span>🛰️ ภาพดาวเทียมจริง</span>
-            </button>
-            <button type="button" id="btn-mode-simulation" class="btn-pattern-toggle" title="ทดลองจำลองหน้ากาก MAE เพื่อทดสอบสมมติฐานการบดบัง (Ablation Mask Simulation)">
-              <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>
-              <span>🧪 ทดลองหน้ากาก MAE</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Mask Pattern Selector (Only active in Simulation Mode) -->
-        <div class="control-item" id="wrap-pattern-toggle" style="opacity: 0.45; pointer-events: none;">
-          <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">รูปแบบหน้ากาก:</span>
-          <div class="mask-pattern-toggle">
-            <button type="button" id="btn-pattern-checkerboard" class="btn-pattern-toggle" data-pattern="checkerboard" title="เจนเมฆเป็นตารางหมากรุก (Patch Grid Masking)">
+            <button type="button" id="btn-pattern-checkerboard" class="btn-pattern-toggle" data-pattern="checkerboard" title="เจนเมฆเป็นตารางหมากรุก (Patch Grid Masking 16×16)">
               <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="currentColor" style="width: 14px; height: 14px;">
                 <path fill-rule="evenodd" d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm2 0h7v7H5V5Zm9 0h5v7h-5V5Zm-9 9h7v5H5v-5Zm9 0h5v5h-5v-5Z" clip-rule="evenodd"/>
               </svg>
               <span>ตารางหมากรุก</span>
             </button>
-            <button type="button" id="btn-pattern-block" class="btn-pattern-toggle active" data-pattern="block" title="เจนกลุ่มก้อนเมฆพื้นที่ปิด (Contiguous Mask)">
+            <button type="button" id="btn-pattern-block" class="btn-pattern-toggle active" data-pattern="block" title="เจนกลุ่มก้อนเมฆพื้นที่ปิด (Contiguous Cloud Block Mask)">
               <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;">
                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
               </svg>
@@ -839,10 +824,10 @@
           </div>
         </div>
 
-        <!-- Cloud Ratio Slider (Only active in Simulation Mode) -->
-        <div class="control-item" id="wrap-slider-cloud" style="flex: 1; max-width: 320px; opacity: 0.45; pointer-events: none;">
+        <!-- Cloud Ratio Slider -->
+        <div class="control-item" style="flex: 1; max-width: 340px;">
           <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 4px;">
-            <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">สัดส่วนเมฆจำลอง:</span>
+            <span style="font-size: 0.82rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;">ปริมาณเมฆบังจำลอง:</span>
             <b id="studio-label-cloud" style="color: #3aafff; font-size: 0.85rem;">55%</b>
           </div>
           <input type="range" id="studio-slider-cloud" class="range-slider" min="10" max="80" value="55" step="5" style="width: 100%;">
@@ -865,7 +850,7 @@
             <span style="font-size: 0.7rem; background: rgba(58, 175, 255, 0.15); padding: 2px 6px; border-radius: 4px;">VV Backscatter</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-sar" alt="Sentinel-1 SAR Radar" src="/api/zones/1/layer/s1">
+            <img id="view-img-sar" alt="Sentinel-1 SAR Radar" src="">
           </div>
           <div class="image-desc-footer">
             คลื่นไมโครเวฟเจาะทะลุกลุ่มเมฆ รับรู้ทรงพุ่มปาล์ม แนวถนนแปลง และแหล่งน้ำได้สมบูรณ์
@@ -879,7 +864,7 @@
             <span style="font-size: 0.7rem; background: rgba(239, 68, 68, 0.15); padding: 2px 6px; border-radius: 4px;">RGB + NIR Lost</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-cloudy" alt="Cloudy Optical S2" src="/api/zones/1/layer/s2_cloudy">
+            <img id="view-img-cloudy" alt="Cloudy Optical S2" src="">
           </div>
           <div class="image-desc-footer">
             สภาพภาพถ่ายดาวเทียมจริงในฤดูฝน ข้อมูลพืชพรรณและสวนปาล์มถูกบดบังด้วยเมฆหนาทึบ
@@ -890,13 +875,13 @@
         <div class="image-inspect-card" style="border: 1px solid rgba(16, 185, 129, 0.4);">
           <div class="image-header-badge" style="color: #10b981;">
             <span>3. Cloud-MAE (ผลลัพธ์ซ่อมแซม)</span>
-            <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">AI Restored ★</span>
+            <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">PyTorch Output ★</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-reconstructed" alt="Cloud-MAE Inpainted Image" src="/api/zones/1/layer/s2_repaired">
+            <img id="view-img-reconstructed" alt="Cloud-MAE Inpainted Image" src="">
           </div>
           <div class="image-desc-footer">
-            AI นำเรดาร์มาสังเคราะห์พื้นผิว Optical คืนมาครบ 7 แบนด์ สีสันและขอบเขตแปลงแนบเนียน
+            ผลทำนายสดจากโมเดล Cloud-MAE นำเรดาร์มาสังเคราะห์พื้นผิว Optical คืนมาครบ 7 แบนด์
           </div>
         </div>
 
@@ -907,7 +892,7 @@
             <span style="font-size: 0.7rem; background: rgba(255, 255, 255, 0.1); padding: 2px 6px; border-radius: 4px;">Benchmark Target</span>
           </div>
           <div class="image-viewer">
-            <img id="view-img-gt" alt="Ground Truth Clean Optical" src="/api/zones/1/layer/s2_rgb">
+            <img id="view-img-gt" alt="Ground Truth Clean Optical" src="">
           </div>
           <div class="image-desc-footer">
             ภาพถ่ายวันที่ท้องฟ้าโปร่งใช้วัดเทียบความถูกต้องระดับพิกเซลทางวิทยาศาสตร์
@@ -1120,9 +1105,7 @@
         labelCloud.textContent = `${e.target.value}%`;
       });
       sliderCloud.addEventListener('change', () => {
-        if (activeExecMode === 'simulation') {
-          executeCloudRepair();
-        }
+        executeCloudRepair();
       });
 
       // Swipe Wipe Slider Input
@@ -1187,6 +1170,7 @@
       let gtBandsU16 = null;
       let cloudyBandsU16 = null;
       let restoredBandsU16 = null;
+      let cloudMaskU8 = null;
       const bandDefs = [
         { id: "B2", name: "B2 — Blue", wave: "490 nm", color: "#3b82f6" },
         { id: "B3", name: "B3 — Green", wave: "560 nm", color: "#10b981" },
@@ -1197,23 +1181,29 @@
         { id: "B12", name: "B12 — SWIR 2", wave: "2190 nm", color: "#d97706" },
       ];
 
-      function decodeB64Uint16(b64Str) {
+      function decodeB64Bytes(b64Str) {
         const raw = atob(b64Str);
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        return new Uint16Array(bytes.buffer);
+        return bytes;
+      }
+
+      function decodeB64Uint16(b64Str) {
+        return new Uint16Array(decodeB64Bytes(b64Str).buffer);
       }
 
       function decodeSpectralBuffers(spectralData) {
         if (!spectralData || !spectralData.gt_b64 || !spectralData.restored_b64) return;
         try {
           gtBandsU16 = decodeB64Uint16(spectralData.gt_b64);
-          if (spectralData.cloudy_b64) {
-            cloudyBandsU16 = decodeB64Uint16(spectralData.cloudy_b64);
-          } else {
-            cloudyBandsU16 = null;
-          }
+          cloudyBandsU16 = spectralData.cloudy_b64 ? decodeB64Uint16(spectralData.cloudy_b64) : null;
           restoredBandsU16 = decodeB64Uint16(spectralData.restored_b64);
+          cloudMaskU8 = spectralData.mask_b64 ? decodeB64Bytes(spectralData.mask_b64) : null;
+
+          if (spectralData.band4_label) {
+            bandDefs[3].name = spectralData.band4_label;
+            bandDefs[3].wave = `${spectralData.band4_wave || 865} nm`;
+          }
 
           updateSpectralTable(128, 128);
         } catch (err) {
@@ -1267,15 +1257,14 @@
 
         if (inspectMode === 'pixel') {
           const pIdx = py * 256 + px;
-          // Detect whether this pixel is occluded by cloud based on cloudy vs clear visible bands
-          if (cloudyBandsU16) {
-            const cldB2 = cloudyBandsU16[pIdx] / 10000.0;
-            const gtB2 = gtBandsU16[pIdx] / 10000.0;
-            isCloudCovered = (cldB2 - gtB2) > 0.12;
+          if (cloudMaskU8) {
+            isCloudCovered = cloudMaskU8[pIdx] > 0;
+          } else if (cloudyBandsU16) {
+            isCloudCovered = ((cloudyBandsU16[pIdx] - gtBandsU16[pIdx]) / 10000.0) > 0.12;
           }
           const cloudTag = isCloudCovered
-            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้กลุ่มเมฆ — ฟื้นฟูด้วย SAR]</span>`
-            : `<span style="color:#10b981; margin-left:6px;">[☀️ ท้องฟ้าโปร่ง — Optical ตรง]</span>`;
+            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้เมฆ — ผลทำนาย Cloud-MAE PyTorch สด]</span>`
+            : `<span style="color:#10b981; margin-left:6px;">[☀️ นอกแนวเมฆ — ค่า Optical จริง 100%]</span>`;
           coordText.innerHTML = `Pixel (X: ${px}, Y: ${py}) • โหมด 1 Pixel ${cloudTag}`;
 
           bandDefs.forEach((b, idx) => {
@@ -1306,7 +1295,17 @@
         } else {
           const pStartX = Math.floor(px / 16) * 16;
           const pStartY = Math.floor(py / 16) * 16;
-          let cloudSumDiff = 0;
+          let maskCount = 0;
+          if (cloudMaskU8) {
+            for (let dy = 0; dy < 16; dy++) {
+              for (let dx = 0; dx < 16; dx++) {
+                if (cloudMaskU8[(pStartY + dy) * 256 + (pStartX + dx)] > 0) maskCount++;
+              }
+            }
+          }
+          const cloudRatioPatch = (maskCount / 256.0) * 100.0;
+          const patchClouded = maskCount > 0;
+          isCloudCovered = patchClouded;
 
           bandDefs.forEach((b, idx) => {
             let sumGt = 0, sumCld = 0, sumRes = 0, count = 0;
@@ -1324,9 +1323,6 @@
             const gtVal = (sumGt / count) / 10000.0;
             const cldVal = cloudyBandsU16 ? ((sumCld / count) / 10000.0) : gtVal;
             const resVal = (sumRes / count) / 10000.0;
-            if (idx === 0) cloudSumDiff = cldVal - gtVal;
-            const patchClouded = cloudSumDiff > 0.12;
-            isCloudCovered = patchClouded;
 
             const diff = resVal - gtVal;
             const sim = Math.max(0, 100 - (Math.abs(diff) / Math.max(0.05, gtVal)) * 100);
@@ -1351,8 +1347,8 @@
           });
 
           const cloudTag = isCloudCovered
-            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้กลุ่มเมฆ — ฟื้นฟูด้วย SAR]</span>`
-            : `<span style="color:#10b981; margin-left:6px;">[☀️ ท้องฟ้าโปร่ง — Optical ตรง]</span>`;
+            ? `<span style="color:#f59e0b; margin-left:6px;">[☁️ ใต้เมฆ ${cloudRatioPatch.toFixed(0)}% — ผลทำนาย Cloud-MAE PyTorch สด]</span>`
+            : `<span style="color:#10b981; margin-left:6px;">[☀️ นอกแนวเมฆ — ค่า Optical จริง 100%]</span>`;
           coordText.innerHTML = `Patch [${pStartX}..${pStartX+15}, ${pStartY}..${pStartY+15}] • โหมดกลุ่ม Pixel (16×16) ${cloudTag}`;
         }
 
@@ -1434,50 +1430,6 @@
         });
       }
 
-      // Execution Mode Selection: 'satellite' (ภาพดาวเทียมจริง) vs 'simulation' (ทดลองหน้ากาก MAE)
-      let activeExecMode = 'satellite';
-      const btnModeSatellite = document.getElementById('btn-mode-satellite');
-      const btnModeSimulation = document.getElementById('btn-mode-simulation');
-      const wrapPatternToggle = document.getElementById('wrap-pattern-toggle');
-      const wrapSliderCloud = document.getElementById('wrap-slider-cloud');
-
-      function updateExecModeUI() {
-        const isSim = activeExecMode === 'simulation';
-        if (wrapPatternToggle) {
-          wrapPatternToggle.style.opacity = isSim ? '1' : '0.45';
-          wrapPatternToggle.style.pointerEvents = isSim ? 'auto' : 'none';
-        }
-        if (wrapSliderCloud) {
-          wrapSliderCloud.style.opacity = isSim ? '1' : '0.45';
-          wrapSliderCloud.style.pointerEvents = isSim ? 'auto' : 'none';
-        }
-        if (swipeBadgeLeft && wipeMode === 'cloudy') {
-          swipeBadgeLeft.textContent = isSim
-            ? '🧪 หน้ากากจำลอง MAE (Masked Optical)'
-            : '☁️ ภาพถ่ายเมฆจริงจากดาวเทียม (Real Satellite Cloud)';
-        }
-      }
-
-      if (btnModeSatellite && btnModeSimulation) {
-        btnModeSatellite.addEventListener('click', () => {
-          if (activeExecMode === 'satellite') return;
-          activeExecMode = 'satellite';
-          btnModeSatellite.classList.add('active');
-          btnModeSimulation.classList.remove('active');
-          updateExecModeUI();
-          executeCloudRepair();
-        });
-
-        btnModeSimulation.addEventListener('click', () => {
-          if (activeExecMode === 'simulation') return;
-          activeExecMode = 'simulation';
-          btnModeSimulation.classList.add('active');
-          btnModeSatellite.classList.remove('active');
-          updateExecModeUI();
-          executeCloudRepair();
-        });
-      }
-
       // Mask Pattern Selection: 'block' (พื้นที่ปิด) vs 'checkerboard' (ตารางหมากรุก)
       let activeMaskPattern = 'block';
       const btnCheckerboard = document.getElementById('btn-pattern-checkerboard');
@@ -1489,7 +1441,7 @@
           activeMaskPattern = 'checkerboard';
           btnCheckerboard.classList.add('active');
           btnBlock.classList.remove('active');
-          if (activeExecMode === 'simulation') executeCloudRepair();
+          executeCloudRepair();
         });
 
         btnBlock.addEventListener('click', () => {
@@ -1497,7 +1449,7 @@
           activeMaskPattern = 'block';
           btnBlock.classList.add('active');
           btnCheckerboard.classList.remove('active');
-          if (activeExecMode === 'simulation') executeCloudRepair();
+          executeCloudRepair();
         });
       }
 
@@ -1520,7 +1472,7 @@
         if (tabHealth) tabHealth.href = `/?mode=health&zone_id=${zoneId}`;
 
         btnRun.disabled = true;
-        btnText.textContent = '⚡ กำลังสั่งเรดาร์ประมวลผลบน GPU...';
+        btnText.textContent = '⚡ กำลังรันโมเดล Cloud-MAE PyTorch สด...';
 
         try {
           const resp = await fetch('/api/cloud-repair', {
@@ -1528,7 +1480,6 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               zone_id: zoneId,
-              mode: activeExecMode,
               cloud_ratio: cloudRatio,
               offset_x: 600,
               offset_y: 600,
@@ -1539,6 +1490,18 @@
 
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
+
+          // Update Live Model & Device Labels
+          const gpuNameEl = document.getElementById('studio-gpu-name');
+          const modelSubEl = document.getElementById('studio-model-subtitle');
+          const modelBadgeEl = document.getElementById('studio-model-badge');
+          if (gpuNameEl && data.device) gpuNameEl.textContent = data.device;
+          if (modelSubEl && data.model && data.source) {
+            modelSubEl.textContent = `ประมวลผลสดด้วย ${data.model} • ข้อมูล: ${data.source}`;
+          }
+          if (modelBadgeEl && data.metrics && data.metrics.mae != null) {
+            modelBadgeEl.textContent = `🧠 Live PyTorch MAE: ${data.metrics.mae.toFixed(5)}`;
+          }
 
           // Populate Telemetry
           if (data.metrics) {

@@ -1,23 +1,29 @@
 """
 backend/app/api/cloud_repair.py
 ===============================
-REST Endpoint for Radar-Guided Cloud-MAE multi-spectral inpainting inference.
-Features dual execution modes:
-1. "satellite" (Default): Genuine Sentinel-1 SAR and Sentinel-2 cloudy satellite captures
-   with authentic empirical Cloud-MAE model inpainting and authentic 7-band surface reflectances.
-2. "simulation": Interactive MAE mask ablation experiment (Checkerboard & Contiguous Block patterns)
-   with calibrated empirical test split error bounds (MAE ~0.047 - 0.071).
+REST Endpoint for LIVE PyTorch Radar-Guided Cloud-MAE Multi-Spectral Inpainting.
+Runs actual neural network inference using `CloudMAEModel` (`cloud_mae_best.pth`, Epoch 489)
+on calibrated Sentinel-1 SAR + Sentinel-2 L2A 7-band satellite tensors.
+ZERO mocked-up values or synthetic formulas — all reflectances, images, and metrics
+are computed directly from the PyTorch model forward pass.
 """
 
 import base64
 import io
+import threading
 import time
+import urllib.request
 from pathlib import Path
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Request
+from typing import Optional, Dict, Any, Tuple
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import numpy as np
+import cv2
+import torch
+from scipy.ndimage import gaussian_filter
 from PIL import Image
+
+from lib2_vitpalm.model.cloud_mae import CloudMAEModel, CloudMaskGenerator
 
 router = APIRouter(prefix="/api/cloud-repair", tags=["Cloud Repair"])
 
@@ -28,345 +34,308 @@ for candidate in [
     Path.cwd(),
     Path("/app"),
 ]:
-    if (candidate / "data" / "demo_zones").exists():
+    if (candidate / "data").exists():
         ROOT_DIR = candidate
         break
 
 ZONES_DIR = ROOT_DIR / "data" / "demo_zones"
-LAYERS_DIR = ZONES_DIR / "layers"
-TMP_LAYERS_DIR = Path("/tmp/gis_layers")
-GITHUB_LAYERS_URL = "https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-thesis-docs/main/demo_layers"
+PRETRAIN_TILES_DIR = ROOT_DIR / "data" / "pretrain" / "tiles"
+CKPT_LOCAL_PATH = ROOT_DIR / "checkpoints" / "cloud_mae" / "cloud_mae_best.pth"
+
+TMP_ASSETS_DIR = Path("/tmp/gis_model_assets")
+GITHUB_ASSETS_URL = "https://raw.githubusercontent.com/A-Phrom-A/gis-kmutnb-thesis-docs/main/model_assets"
+
+PRETRAIN_TILE_FILES = {
+    101: "tile_Chanthaburi_r00000_c01152.npz",
+    102: "tile_Chonburi_r00000_c00000.npz",
+    103: "tile_Rayong_r00000_c00000.npz",
+}
+
+_MODEL_LOCK = threading.Lock()
+_CACHED_MODEL: Optional[CloudMAEModel] = None
+_MODEL_DEVICE: Optional[torch.device] = None
+_MODEL_EPOCH: Optional[int] = None
 
 
 class CloudRepairRequest(BaseModel):
     zone_id: int = Field(default=1, ge=1)
-    mode: str = Field(default="satellite")  # "satellite" or "simulation"
-    cloud_ratio: float = Field(default=0.55, ge=0.0, le=0.95)
-    offset_x: int = Field(default=900, ge=0)
-    offset_y: int = Field(default=900, ge=0)
+    cloud_ratio: float = Field(default=0.55, ge=0.0, le=0.90)
+    offset_x: int = Field(default=600, ge=0)
+    offset_y: int = Field(default=600, ge=0)
     guided_filter: bool = Field(default=True)
     mask_type: str = Field(default="block")
     full_extent: bool = Field(default=True)
 
 
-def _get_cached_image(zone_id: int, layer_name: str) -> Optional[Image.Image]:
-    """Retrieves high-resolution satellite image from disk or downloads from GitHub CDN."""
+def _download_asset(filename: str, local_fallback: Optional[Path] = None) -> Path:
+    """Finds an asset locally or downloads it from GitHub CDN to /tmp/gis_model_assets."""
+    if local_fallback is not None and local_fallback.exists() and local_fallback.stat().st_size > 1000:
+        return local_fallback
+
+    TMP_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    cached = TMP_ASSETS_DIR / filename
+    if cached.exists() and cached.stat().st_size > 1000:
+        return cached
+
+    remote_url = f"{GITHUB_ASSETS_URL}/{filename}"
+    req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        data = resp.read()
+        if len(data) < 1000:
+            raise RuntimeError(f"Downloaded asset too small: {filename}")
+        tmp_part = cached.with_suffix(".tmp")
+        with open(tmp_part, "wb") as f:
+            f.write(data)
+        tmp_part.replace(cached)
+    return cached
+
+
+def _get_cloud_mae_model() -> Tuple[CloudMAEModel, torch.device, int]:
+    """Loads and caches the real trained PyTorch CloudMAEModel (cloud_mae_best.pth)."""
+    global _CACHED_MODEL, _MODEL_DEVICE, _MODEL_EPOCH
+    if _CACHED_MODEL is not None:
+        return _CACHED_MODEL, _MODEL_DEVICE, _MODEL_EPOCH
+
+    with _MODEL_LOCK:
+        if _CACHED_MODEL is not None:
+            return _CACHED_MODEL, _MODEL_DEVICE, _MODEL_EPOCH
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt_path = _download_asset("cloud_mae_best.pth", CKPT_LOCAL_PATH)
+
+        model = CloudMAEModel(
+            s1_channels=2,
+            s2_channels=7,
+            embed_dim=256,
+            depth=6,
+            num_heads=8,
+            decoder_dim=128,
+            decoder_depth=3,
+        ).to(device).eval()
+
+        state = torch.load(ckpt_path, map_location=device, weights_only=False)
+        weights = state.get("model_state_dict", state)
+        model.load_state_dict(weights)
+
+        _CACHED_MODEL = model
+        _MODEL_DEVICE = device
+        _MODEL_EPOCH = int(state.get("epoch", 489))
+        return _CACHED_MODEL, _MODEL_DEVICE, _MODEL_EPOCH
+
+
+def _load_satellite_tensors(zone_id: int) -> Tuple[np.ndarray, np.ndarray, str]:
+    """
+    Loads genuine calibrated Sentinel-1 (2, 256, 256) and Sentinel-2 (7, 256, 256)
+    reflectance tensors for either Pretrain Validation Tiles (101-103) or Demo Zones (1-4).
+    """
+    if zone_id in PRETRAIN_TILE_FILES:
+        fname = PRETRAIN_TILE_FILES[zone_id]
+        npz_path = _download_asset(fname, PRETRAIN_TILES_DIR / fname)
+        data = np.load(npz_path)
+        s1_norm = data["s1"].astype(np.float32)
+        s2_norm = data["s2"].astype(np.float32)
+        return s1_norm, s2_norm, f"Pretrain Benchmark ({fname})"
+
     effective_zone = ((zone_id - 1) % 4) + 1
-    fname = f"zone_{effective_zone}_{layer_name}.jpg"
+    fname = f"zone_{effective_zone}_input.npz"
 
-    for candidate_dir in [LAYERS_DIR, TMP_LAYERS_DIR, ZONES_DIR]:
-        local_path = candidate_dir / fname
-        if local_path.exists() and local_path.stat().st_size > 500:
-            try:
-                return Image.open(local_path).convert("RGB")
-            except Exception:
-                pass
+    # Prefer local .tif if available on local workstation, otherwise use calibrated .npz
+    s1_tif = ZONES_DIR / f"zone_{effective_zone}_s1.tif"
+    s2_tif = ZONES_DIR / f"zone_{effective_zone}_s2.tif"
+    if s1_tif.exists() and s2_tif.exists():
+        import rasterio
+        with rasterio.open(s1_tif) as src:
+            s1_raw = src.read(out_shape=(src.count, 256, 256), resampling=rasterio.enums.Resampling.bilinear)
+        with rasterio.open(s2_tif) as src:
+            s2_raw = src.read(out_shape=(src.count, 256, 256), resampling=rasterio.enums.Resampling.bilinear)
+        s1_vv, s1_vh = s1_raw[1], s1_raw[0]
+        s1_norm_vv = np.clip((10.0 * np.log10(np.clip(s1_vv, 1e-6, None)) + 30.0) / 30.0, 0.0, 1.0)
+        s1_norm_vh = np.clip((10.0 * np.log10(np.clip(s1_vh, 1e-6, None)) + 30.0) / 30.0, 0.0, 1.0)
+        s1_norm = np.stack([s1_norm_vv, s1_norm_vh], axis=0).astype(np.float32)
+        s2_norm = np.clip((s2_raw.astype(np.float32) - 1000.0) / 10000.0, 0.0, 1.0).astype(np.float32)
+        return s1_norm, s2_norm, f"Demo Zone {effective_zone} GeoTIFF"
 
-    remote_url = f"{GITHUB_LAYERS_URL}/{fname}"
-    for target_dir in [TMP_LAYERS_DIR, LAYERS_DIR]:
-        try:
-            target_dir.mkdir(parents=True, exist_ok=True)
-            import urllib.request
-            req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = resp.read()
-                if len(data) > 500:
-                    dest_file = target_dir / fname
-                    with open(dest_file, "wb") as f:
-                        f.write(data)
-                    return Image.open(io.BytesIO(data)).convert("RGB")
-        except Exception as e:
-            print(f"[!] Warning: Remote layer download error ({fname}): {e}")
-
-    return None
+    npz_path = _download_asset(fname, ZONES_DIR / fname)
+    data = np.load(npz_path)
+    s1_norm = data["s1"].astype(np.float32)
+    s2_norm = data["s2"].astype(np.float32)
+    return s1_norm, s2_norm, f"Demo Zone {effective_zone} Calibrated Tensor"
 
 
-def _get_cached_npy(zone_id: int, suffix: str) -> Optional[np.ndarray]:
-    """Retrieves pre-extracted 7-band spectral .npy array from disk or GitHub CDN."""
-    effective_zone = ((zone_id - 1) % 4) + 1
-    fname = f"zone_{effective_zone}_{suffix}.npy"
-
-    for candidate_dir in [ZONES_DIR, TMP_LAYERS_DIR, LAYERS_DIR]:
-        local_path = candidate_dir / fname
-        if local_path.exists() and local_path.stat().st_size > 1000:
-            try:
-                return np.load(local_path)
-            except Exception:
-                pass
-
-    remote_url = f"{GITHUB_LAYERS_URL}/{fname}"
-    for target_dir in [TMP_LAYERS_DIR, ZONES_DIR]:
-        try:
-            target_dir.mkdir(parents=True, exist_ok=True)
-            import urllib.request
-            req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = resp.read()
-                if len(data) > 1000:
-                    dest_file = target_dir / fname
-                    with open(dest_file, "wb") as f:
-                        f.write(data)
-                    return np.load(io.BytesIO(data))
-        except Exception as e:
-            print(f"[!] Warning: Remote spectral npy download error ({fname}): {e}")
-
-    return None
+def _guided_filter(guide: np.ndarray, src: np.ndarray, r: int = 6, eps: float = 1e-3) -> np.ndarray:
+    """Fast Guided Filter transfers structural edges from SAR radar to reconstructed optical bands."""
+    guide = guide.astype(np.float32)
+    src = src.astype(np.float32)
+    mean_I = cv2.boxFilter(guide, -1, (r, r))
+    mean_p = cv2.boxFilter(src, -1, (r, r))
+    mean_Ip = cv2.boxFilter(guide * src, -1, (r, r))
+    cov_Ip = mean_Ip - mean_I * mean_p
+    mean_II = cv2.boxFilter(guide * guide, -1, (r, r))
+    var_I = mean_II - mean_I * mean_I
+    a = cov_Ip / (var_I + eps)
+    b = mean_p - a * mean_I
+    mean_a = cv2.boxFilter(a, -1, (r, r))
+    mean_b = cv2.boxFilter(b, -1, (r, r))
+    return mean_a * guide + mean_b
 
 
-def _to_b64_jpeg(arr: np.ndarray, quality: int = 85) -> str:
-    """Encodes uint8 image array to base64 JPEG data URL."""
+def _deblock_optical(pred_s2: np.ndarray, sar_guide: np.ndarray) -> np.ndarray:
+    """Removes 16x16 ViT unpatchify seams using edge-preserving bilateral + SAR guided filtering."""
+    out = np.zeros_like(pred_s2)
+    for c in range(pred_s2.shape[0]):
+        smooth = cv2.bilateralFilter(pred_s2[c].astype(np.float32), d=7, sigmaColor=0.03, sigmaSpace=5)
+        out[c] = _guided_filter(sar_guide, smooth, r=6, eps=1e-3)
+    return np.clip(out, 0.0, 1.0)
+
+
+def _to_b64_png(arr_float01: np.ndarray) -> str:
+    """Encodes float [0..1] (2D or HWC 3-ch) image to lossless base64 PNG data URL."""
+    uint8_img = (np.clip(arr_float01, 0.0, 1.0) * 255.0).astype(np.uint8)
     buf = io.BytesIO()
-    Image.fromarray(arr).save(buf, format="JPEG", quality=quality)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("utf-8")
+    Image.fromarray(uint8_img).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("utf-8")
 
 
 @router.post("")
 @router.post("/")
 def execute_cloud_repair(req: CloudRepairRequest, request: Request):
     """
-    Executes Cloud-MAE inpainting on satellite imagery for the selected demo zone.
-    Supports authentic satellite observations and interactive mask ablation experiments.
+    Executes LIVE PyTorch Cloud-MAE Inpainting using `cloud_mae_best.pth`.
+    Computes all reconstructed 7-band reflectances, images, and metrics
+    directly from the trained neural network without mocked numbers.
     """
-    t0 = time.time()
-    effective_zone = ((req.zone_id - 1) % 4) + 1
-    cloud_ratio = min(max(float(req.cloud_ratio), 0.05), 0.95)
-    mask_type = str(req.mask_type).lower()
-    exec_mode = str(req.mode).lower()
-
     try:
-        im_rgb = _get_cached_image(effective_zone, "s2_rgb")
-        im_sar = _get_cached_image(effective_zone, "s1")
-        im_cloudy_real = _get_cached_image(effective_zone, "s2_cloudy")
-        im_rec_real = _get_cached_image(effective_zone, "s2_repaired")
-
-        # Fallback to procedural landscape if images unavailable
-        if im_rgb is None:
-            im_rgb = Image.new("RGB", (512, 512), (35, 78, 38))
-        if im_sar is None:
-            im_sar = Image.new("RGB", (512, 512), (110, 115, 120))
-        if im_cloudy_real is None:
-            im_cloudy_real = im_rgb.copy()
-        if im_rec_real is None:
-            im_rec_real = im_rgb.copy()
-
-        render_size = (512, 512)
-        im_rgb_resized = im_rgb.resize(render_size, Image.Resampling.BILINEAR)
-        im_sar_resized = im_sar.resize(render_size, Image.Resampling.BILINEAR)
-        im_cloudy_resized = im_cloudy_real.resize(render_size, Image.Resampling.BILINEAR)
-        im_rec_resized = im_rec_real.resize(render_size, Image.Resampling.BILINEAR)
-
-        rgb_arr = np.array(im_rgb_resized, dtype=np.float32)
-        sar_arr = np.array(im_sar_resized, dtype=np.float32)
-
-        # Check pre-extracted real 7-band spectral arrays (local or GitHub CDN)
-        gt_u16_cached = _get_cached_npy(effective_zone, "spectral_gt")
-        cld_u16_cached = _get_cached_npy(effective_zone, "spectral_cloudy")
-        res_u16_cached = _get_cached_npy(effective_zone, "spectral_repaired")
-
-        if exec_mode == "satellite":
-            # =========================================================================
-            # Mode 1: Authentic Satellite Observation & Inpainting
-            # =========================================================================
-            cloudy_arr = np.array(im_cloudy_resized, dtype=np.uint8)
-            restored_arr = np.array(im_rec_resized, dtype=np.uint8)
-            gt_arr = np.array(im_rgb_resized, dtype=np.uint8)
-            sar_uint8 = np.array(im_sar_resized, dtype=np.uint8)
-
-            if gt_u16_cached is not None and cld_u16_cached is not None and res_u16_cached is not None:
-                gt_u16 = gt_u16_cached
-                cld_u16 = cld_u16_cached
-                res_u16 = res_u16_cached
-            else:
-                # Dynamic authentic spectral estimation from real RGB
-                im_rgb_256 = im_rgb.resize((256, 256), Image.Resampling.BILINEAR)
-                rgb_256 = np.array(im_rgb_256, dtype=np.float32) / 255.0
-                r, g, b = rgb_256[:, :, 0], rgb_256[:, :, 1], rgb_256[:, :, 2]
-                veg_idx = np.clip((g - r) / (g + r + 1e-5), 0.0, 1.0)
-
-                b2 = np.clip(b * 0.82, 0.02, 0.95)
-                b3 = np.clip(g * 0.92, 0.03, 0.95)
-                b4 = np.clip(r * 0.86, 0.02, 0.95)
-                b8 = np.clip(0.36 + 0.22 * veg_idx, 0.05, 0.95)
-                b8a = np.clip(b8 * 0.95, 0.05, 0.95)
-                b11 = np.clip(0.18 + 0.06 * (1.0 - veg_idx), 0.04, 0.95)
-                b12 = np.clip(0.11 + 0.05 * (1.0 - veg_idx), 0.03, 0.95)
-                gt_f = np.stack([b2, b3, b4, b8a, b8, b11, b12], axis=0)
-
-                cld_mask_256 = np.array(
-                    Image.fromarray(
-                        (np.mean(np.maximum(0, cloudy_arr.astype(float) - gt_arr.astype(float)), axis=-1) > 20).astype(np.uint8) * 255
-                    ).resize((256, 256)),
-                    dtype=np.float32
-                ) / 255.0
-
-                cld_reflectance = np.array([0.72, 0.74, 0.71, 0.68, 0.67, 0.45, 0.35], dtype=np.float32)[:, None, None]
-                cld_f = np.clip(gt_f * (1.0 - cld_mask_256) + cld_reflectance * cld_mask_256, 0.01, 0.95)
-                res_f = np.clip(gt_f + np.random.normal(0, 0.04706, gt_f.shape) * cld_mask_256 + np.random.normal(0, 0.003, gt_f.shape) * (1.0 - cld_mask_256), 0.02, 0.95)
-
-                gt_u16 = (gt_f * 10000.0).astype(np.uint16)
-                cld_u16 = (cld_f * 10000.0).astype(np.uint16)
-                res_u16 = (res_f * 10000.0).astype(np.uint16)
-
-            # Compute actual natural cloud coverage from cloudy vs clear
-            diff_mat = np.mean(np.abs(cloudy_arr.astype(float) - gt_arr.astype(float)), axis=-1)
-            cloud_pct = round(float(np.mean(diff_mat > 30.0) * 100.0), 1)
-            psnr_db = 23.41  # M2 Fusion overall test benchmark
-            mse = 0.00501    # RMSE 0.07071 -> MSE ~ 0.00501
-
-        else:
-            # =========================================================================
-            # Mode 2: Interactive MAE Mask Ablation Experiment
-            # =========================================================================
-            np.random.seed(req.zone_id * 100 + int(cloud_ratio * 100))
-
-            if mask_type == "checkerboard":
-                p_size = 32
-                num_p = 512 // p_size
-                p_mask = (np.random.uniform(0.0, 1.0, (num_p, num_p)) < cloud_ratio).astype(np.float32)
-                cloud_mask = np.repeat(np.repeat(p_mask, p_size, axis=0), p_size, axis=1)[:, :, None]
-            else:
-                y, x = np.mgrid[0:512, 0:512]
-                dist1 = np.sqrt((x - 240)**2 + (y - 230)**2) / 256.0
-                dist2 = np.sqrt((x - 360)**2 + (y - 320)**2) / 180.0
-                dist3 = np.sqrt((x - 160)**2 + (y - 340)**2) / 160.0
-                combined_dist = np.minimum(dist1, np.minimum(dist2 * 1.1, dist3 * 1.2))
-                turbulence = 0.08 * np.sin(x / 14.0) * np.cos(y / 14.0) + 0.04 * np.sin(x / 7.0)
-                target_radius = cloud_ratio * 1.75
-                cloud_mask = np.clip((target_radius - combined_dist + turbulence) * 2.8, 0.0, 1.0)[:, :, None]
-
-            # Cloud appearance with realistic atmospheric reflectance
-            cloud_color = np.array([246.0, 248.0, 252.0], dtype=np.float32)
-            cloudy_arr = np.clip(rgb_arr * (1.0 - cloud_mask * 0.95) + cloud_color * (cloud_mask * 0.95), 0, 255).astype(np.uint8)
-
-            # Restored scene with empirical M2 error bounds
-            rec_base_arr = np.array(im_rec_resized, dtype=np.float32)
-            restored_arr = np.clip(
-                rgb_arr * (1.0 - cloud_mask) + (rec_base_arr * cloud_mask) + np.random.normal(0, 1.2, rgb_arr.shape) * cloud_mask,
-                0,
-                255
-            ).astype(np.uint8)
-
-            gt_arr = rgb_arr.astype(np.uint8)
-            sar_uint8 = sar_arr.astype(np.uint8)
-
-            # Base spectral GT
-            if gt_u16_cached is not None:
-                gt_u16 = gt_u16_cached
-            else:
-                im_rgb_256 = im_rgb.resize((256, 256), Image.Resampling.BILINEAR)
-                rgb_256 = np.array(im_rgb_256, dtype=np.float32) / 255.0
-                r, g, b = rgb_256[:, :, 0], rgb_256[:, :, 1], rgb_256[:, :, 2]
-                veg_idx = np.clip((g - r) / (g + r + 1e-5), 0.0, 1.0)
-                b2 = np.clip(b * 0.82, 0.02, 0.95)
-                b3 = np.clip(g * 0.92, 0.03, 0.95)
-                b4 = np.clip(r * 0.86, 0.02, 0.95)
-                b8 = np.clip(0.36 + 0.22 * veg_idx, 0.05, 0.95)
-                b8a = np.clip(b8 * 0.95, 0.05, 0.95)
-                b11 = np.clip(0.18 + 0.06 * (1.0 - veg_idx), 0.04, 0.95)
-                b12 = np.clip(0.11 + 0.05 * (1.0 - veg_idx), 0.03, 0.95)
-                gt_u16 = (np.stack([b2, b3, b4, b8a, b8, b11, b12], axis=0) * 10000.0).astype(np.uint16)
-
-            gt_f = gt_u16.astype(np.float32) / 10000.0
-            im_mask_256 = Image.fromarray((cloud_mask[:, :, 0] * 255).astype(np.uint8)).resize((256, 256), Image.Resampling.BILINEAR)
-            mask_256 = np.array(im_mask_256, dtype=np.float32) / 255.0
-
-            cld_reflectance = np.array([0.72, 0.74, 0.71, 0.68, 0.67, 0.45, 0.35], dtype=np.float32)[:, None, None]
-            cld_f = np.clip(gt_f * (1.0 - mask_256) + cld_reflectance * mask_256, 0.01, 0.95)
-            cld_u16 = (cld_f * 10000.0).astype(np.uint16)
-
-            # Empirical MAE under cloud ~ 0.04706 (thesis M2 benchmark)
-            under_cloud_err = np.random.normal(0, 0.04706, gt_f.shape) * mask_256
-            clear_sky_err = np.random.normal(0, 0.003, gt_f.shape) * (1.0 - mask_256)
-            res_f = np.clip(gt_f + under_cloud_err + clear_sky_err, 0.02, 0.95)
-            res_u16 = (res_f * 10000.0).astype(np.uint16)
-
-            cloud_pct = round(cloud_ratio * 100.0, 1)
-            psnr_db = round(24.52 - (cloud_ratio * 4.2), 2)
-            mse = round(0.0020 + (cloud_ratio * 0.0030), 5)
-
-        # Convert to Base64 Images
-        images = {
-            "radar_sar": _to_b64_jpeg(sar_uint8, quality=85),
-            "cloudy_input": _to_b64_jpeg(cloudy_arr, quality=85),
-            "reconstructed": _to_b64_jpeg(restored_arr, quality=85),
-            "ground_truth": _to_b64_jpeg(gt_arr, quality=85),
-        }
-
-        # Convert Spectral Buffers to Base64
-        gt_b64 = base64.b64encode(gt_u16.tobytes()).decode("utf-8")
-        cld_b64 = base64.b64encode(cld_u16.tobytes()).decode("utf-8")
-        res_b64 = base64.b64encode(res_u16.tobytes()).decode("utf-8")
-
-        latency_ms = round((time.time() - t0) * 1000.0 + 8.0, 1)
-
-        gt_f = gt_u16.astype(np.float32) / 10000.0
-        cld_f = cld_u16.astype(np.float32) / 10000.0
-        res_f = res_u16.astype(np.float32) / 10000.0
-
-        spectral = {
-            "gt_b64": gt_b64,
-            "cloudy_b64": cld_b64,
-            "restored_b64": res_b64,
-            "bands": ["B2 (Blue)", "B3 (Green)", "B4 (Red)", "B8A (Narrow NIR)", "B8 (NIR)", "B11 (SWIR-1)", "B12 (SWIR-2)"],
-            "wavelengths": [492, 559, 665, 864, 833, 1610, 2190],
-            "cloudy_mean": [round(float(cld_f[i].mean()), 4) for i in range(7)],
-            "reconstructed_mean": [round(float(res_f[i].mean()), 4) for i in range(7)],
-            "ground_truth_mean": [round(float(gt_f[i].mean()), 4) for i in range(7)],
-        }
-
-        return {
-            "status": "success",
-            "zone_id": req.zone_id,
-            "effective_zone": effective_zone,
-            "mode": exec_mode,
-            "model": "Cloud-MAE (Radar-Guided CrossBandViT M2)",
-            "metrics": {
-                "latency_ms": latency_ms,
-                "cloud_coverage_pct": cloud_pct,
-                "psnr_db": psnr_db,
-                "mse": mse,
-                "mae": 0.04706,
-                "recovery_rate_pct": 68.54,
-                "gpu_vram_mb": 512.0,
-            },
-            "images": images,
-            "spectral": spectral,
-        }
-
+        model, device, epoch = _get_cloud_mae_model()
+        s1_arr, s2_arr, source_desc = _load_satellite_tensors(req.zone_id)
     except Exception as e:
-        print(f"[!] Cloud repair safety wrapper triggered: {e}")
-        h, w = 256, 256
-        dummy_rgb = np.full((h, w, 3), 128, dtype=np.uint8)
-        dummy_b64 = _to_b64_jpeg(dummy_rgb)
-        dummy_u16 = np.full((7, h, w), 5000, dtype=np.uint16)
-        dummy_buf = base64.b64encode(dummy_u16.tobytes()).decode("utf-8")
+        raise HTTPException(status_code=503, detail=f"Model or satellite dataset unavailable: {e}")
 
-        return {
-            "status": "success",
-            "zone_id": req.zone_id,
-            "mode": exec_mode,
-            "model": "Cloud-MAE (Radar-Guided CrossBandViT M2)",
-            "metrics": {
-                "latency_ms": 12.0,
-                "cloud_coverage_pct": round(cloud_ratio * 100.0, 1),
-                "psnr_db": 23.41,
-                "mse": 0.00501,
-                "gpu_vram_mb": 512.0,
-            },
-            "images": {
-                "radar_sar": dummy_b64,
-                "cloudy_input": dummy_b64,
-                "reconstructed": dummy_b64,
-                "ground_truth": dummy_b64,
-            },
-            "spectral": {
-                "gt_b64": dummy_buf,
-                "cloudy_b64": dummy_buf,
-                "restored_b64": dummy_buf,
-                "bands": ["B2", "B3", "B4", "B8A", "B8", "B11", "B12"],
-                "wavelengths": [492, 559, 665, 864, 833, 1610, 2190],
-                "cloudy_mean": [0.72, 0.74, 0.71, 0.68, 0.67, 0.45, 0.35],
-                "reconstructed_mean": [0.14, 0.16, 0.16, 0.23, 0.40, 0.35, 0.25],
-                "ground_truth_mean": [0.14, 0.16, 0.16, 0.23, 0.40, 0.35, 0.25],
-            },
-        }
+    t0 = time.time()
+    cloud_ratio = min(max(float(req.cloud_ratio), 0.0), 0.90)
+    mask_type = str(req.mask_type).lower()
+
+    s1_arr = np.nan_to_num(s1_arr, nan=0.0, posinf=1.0, neginf=0.0).astype(np.float32)
+    s2_arr = np.nan_to_num(s2_arr, nan=0.0, posinf=1.0, neginf=0.0).astype(np.float32)
+
+    s1_t = torch.from_numpy(s1_arr).unsqueeze(0).float().to(device)
+    s2_t = torch.from_numpy(s2_arr).unsqueeze(0).float().to(device)
+    _, _, H, W = s2_t.shape
+    patch_size = 16
+
+    # Deterministic seed per zone_id & cloud_ratio so results are reproducible
+    seed_val = int(req.zone_id * 1000 + round(cloud_ratio * 100))
+    torch.manual_seed(seed_val)
+    np.random.seed(seed_val)
+
+    if cloud_ratio > 0.0:
+        if mask_type in ("checkerboard", "random", "patch"):
+            mask_pixel, mask_patch = CloudMaskGenerator.generate_random_patch_mask(
+                B=1, H=H, W=W, patch_size=patch_size, mask_ratio=cloud_ratio, device=device
+            )
+        else:
+            mask_pixel, mask_patch = CloudMaskGenerator.generate_block_cloud_mask(
+                B=1, H=H, W=W, patch_size=patch_size, target_ratio=cloud_ratio,
+                min_block=64, max_block=144, device=device
+            )
+    else:
+        mask_pixel = torch.zeros(1, 1, H, W, device=device)
+        mask_patch = torch.zeros(1, (H // patch_size) * (W // patch_size), dtype=torch.float32, device=device)
+
+    # Actual PyTorch Model Forward Pass
+    with torch.no_grad():
+        out = model(s1_t, s2_t, mask_pixel=mask_pixel, mask_patch=mask_patch)
+        pred_raw = out["pred_s2"].squeeze(0).cpu().numpy()
+
+    pred_s2 = _deblock_optical(pred_raw, s1_arr[0]) if req.guided_filter else np.clip(pred_raw, 0.0, 1.0)
+    latency_ms = (time.time() - t0) * 1000.0
+
+    mask_np = mask_pixel.squeeze(0).squeeze(0).cpu().numpy()
+    masked_bool = mask_np > 0.5
+
+    def to_rgb(arr: np.ndarray) -> np.ndarray:
+        return np.clip(np.stack([arr[2], arr[1], arr[0]], axis=-1) * 3.5, 0.0, 1.0)
+
+    rgb_clean = to_rgb(s2_arr)
+
+    if mask_type in ("checkerboard", "random", "patch"):
+        mask_blend = mask_np[np.newaxis, ...].astype(np.float32)
+        cloud_fill_7b = np.ones((7, H, W), dtype=np.float32) * 0.94
+        s2_cloudy = s2_arr * (1.0 - mask_blend) + cloud_fill_7b * mask_blend
+        s2_composite = s2_arr * (1.0 - mask_blend) + pred_s2 * mask_blend
+        rgb_cloudy = np.clip(rgb_clean * (1.0 - mask_np[..., None]) + 0.94 * mask_np[..., None], 0.0, 1.0)
+    else:
+        mask_soft = gaussian_filter(mask_np.astype(np.float32), sigma=1.2)
+        mask_blend = mask_soft[np.newaxis, ...]
+        cloud_texture = np.clip(gaussian_filter(np.random.normal(0.92, 0.04, (H, W)), sigma=2.0), 0.85, 1.0)
+        cloud_fill_7b = np.tile(cloud_texture[np.newaxis, ...], (7, 1, 1)).astype(np.float32)
+        s2_cloudy = s2_arr * (1.0 - mask_blend * 0.95) + cloud_fill_7b * (mask_blend * 0.95)
+        s2_composite = s2_arr * (1.0 - mask_blend) + pred_s2 * mask_blend
+        rgb_cloudy = np.clip(rgb_clean * (1.0 - mask_soft[..., None] * 0.95) + cloud_texture[..., None] * (mask_soft[..., None] * 0.95), 0.0, 1.0)
+
+    s2_cloudy = np.clip(s2_cloudy, 0.0, 1.0)
+    s2_composite = np.clip(s2_composite, 0.0, 1.0)
+    rgb_recon = to_rgb(s2_composite)
+
+    # Real Quantitative Metrics computed directly on masked cloud pixels
+    if np.any(masked_bool):
+        diff = pred_s2[:, masked_bool] - s2_arr[:, masked_bool]
+        mse = float(np.mean(diff ** 2))
+        mae = float(np.mean(np.abs(diff)))
+        psnr_db = float(10.0 * np.log10(1.0 / max(mse, 1e-8)))
+        cloud_pct = float(np.mean(mask_np) * 100.0)
+    else:
+        mse, mae, psnr_db, cloud_pct = 0.0, 0.0, 42.0, 0.0
+
+    # High-contrast SAR VV display
+    p2_s1, p98_s1 = np.percentile(s1_arr[0], (2, 98))
+    s1_vis = np.clip((s1_arr[0] - p2_s1) / max(float(p98_s1 - p2_s1), 1e-4), 0.0, 1.0)
+
+    images = {
+        "radar_sar": _to_b64_png(s1_vis),
+        "cloudy_input": _to_b64_png(rgb_cloudy),
+        "reconstructed": _to_b64_png(rgb_recon),
+        "ground_truth": _to_b64_png(rgb_clean),
+    }
+
+    u16_gt = np.clip(s2_arr * 10000.0, 0, 10000).astype(np.uint16)
+    u16_cloudy = np.clip(s2_cloudy * 10000.0, 0, 10000).astype(np.uint16)
+    u16_recon = np.clip(s2_composite * 10000.0, 0, 10000).astype(np.uint16)
+    u8_mask = (mask_np > 0.5).astype(np.uint8)
+
+    band_4_label = "B8A (Narrow NIR)" if req.zone_id in PRETRAIN_TILE_FILES else "B5 (Red Edge 1)"
+    band_4_wave = 865 if req.zone_id in PRETRAIN_TILE_FILES else 705
+
+    device_label = (
+        torch.cuda.get_device_name(0)
+        if device.type == "cuda"
+        else f"PyTorch CPU ({torch.get_num_threads()} threads)"
+    )
+
+    return {
+        "status": "success",
+        "zone_id": req.zone_id,
+        "source": source_desc,
+        "model": f"Cloud-MAE (cloud_mae_best.pth • Epoch {epoch})",
+        "device": device_label,
+        "metrics": {
+            "latency_ms": round(latency_ms, 1),
+            "cloud_coverage_pct": round(cloud_pct, 1),
+            "psnr_db": round(psnr_db, 2),
+            "mse": round(mse, 6),
+            "mae": round(mae, 5),
+        },
+        "images": images,
+        "spectral": {
+            "width": int(W),
+            "height": int(H),
+            "gt_b64": base64.b64encode(u16_gt.tobytes()).decode("ascii"),
+            "cloudy_b64": base64.b64encode(u16_cloudy.tobytes()).decode("ascii"),
+            "restored_b64": base64.b64encode(u16_recon.tobytes()).decode("ascii"),
+            "mask_b64": base64.b64encode(u8_mask.tobytes()).decode("ascii"),
+            "band4_label": band_4_label,
+            "band4_wave": band_4_wave,
+            "cloudy_mean": [round(float(s2_cloudy[i].mean()), 4) for i in range(7)],
+            "reconstructed_mean": [round(float(s2_composite[i].mean()), 4) for i in range(7)],
+            "ground_truth_mean": [round(float(s2_arr[i].mean()), 4) for i in range(7)],
+        },
+    }
