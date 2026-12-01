@@ -186,11 +186,10 @@ def _guided_filter(guide: np.ndarray, src: np.ndarray, r: int = 6, eps: float = 
 
 
 def _deblock_optical(pred_s2: np.ndarray, sar_guide: np.ndarray) -> np.ndarray:
-    """Removes 16x16 ViT unpatchify seams using edge-preserving bilateral + SAR guided filtering."""
+    """Transfers crisp SAR structural edges to ViT predictions without blurring fine textures."""
     out = np.zeros_like(pred_s2)
     for c in range(pred_s2.shape[0]):
-        smooth = cv2.bilateralFilter(pred_s2[c].astype(np.float32), d=7, sigmaColor=0.03, sigmaSpace=5)
-        out[c] = _guided_filter(sar_guide, smooth, r=6, eps=1e-3)
+        out[c] = _guided_filter(sar_guide, pred_s2[c].astype(np.float32), r=3, eps=5e-5)
     return np.clip(out, 0.0, 1.0)
 
 
@@ -270,12 +269,13 @@ def execute_cloud_repair(req: CloudRepairRequest, request: Request):
         s2_composite = s2_arr * (1.0 - mask_blend) + pred_s2 * mask_blend
         rgb_cloudy = np.clip(rgb_clean * (1.0 - mask_np[..., None]) + 0.94 * mask_np[..., None], 0.0, 1.0)
     else:
-        mask_soft = gaussian_filter(mask_np.astype(np.float32), sigma=1.2)
-        mask_blend = mask_soft[np.newaxis, ...]
+        mask_soft = gaussian_filter(mask_np.astype(np.float32), sigma=1.0) * mask_np.astype(np.float32)
+        mask_cloudy = mask_soft[np.newaxis, ...]
+        mask_comp = mask_np[np.newaxis, ...].astype(np.float32)
         cloud_texture = np.clip(gaussian_filter(np.random.normal(0.92, 0.04, (H, W)), sigma=2.0), 0.85, 1.0)
         cloud_fill_7b = np.tile(cloud_texture[np.newaxis, ...], (7, 1, 1)).astype(np.float32)
-        s2_cloudy = s2_arr * (1.0 - mask_blend * 0.95) + cloud_fill_7b * (mask_blend * 0.95)
-        s2_composite = s2_arr * (1.0 - mask_blend) + pred_s2 * mask_blend
+        s2_cloudy = s2_arr * (1.0 - mask_cloudy * 0.95) + cloud_fill_7b * (mask_cloudy * 0.95)
+        s2_composite = s2_arr * (1.0 - mask_comp) + pred_s2 * mask_comp
         rgb_cloudy = np.clip(rgb_clean * (1.0 - mask_soft[..., None] * 0.95) + cloud_texture[..., None] * (mask_soft[..., None] * 0.95), 0.0, 1.0)
 
     s2_cloudy = np.clip(s2_cloudy, 0.0, 1.0)
